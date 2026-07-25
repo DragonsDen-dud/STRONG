@@ -1,0 +1,87 @@
+import { useMemo } from "react";
+import { useParams, Link } from "react-router-dom";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "../db";
+import ProgressChart from "../components/ProgressChart";
+
+export default function ExerciseProgress() {
+  const { exerciseId } = useParams();
+  const id = Number(exerciseId);
+
+  const exercise = useLiveQuery(() => db.exercises.get(id), [id]);
+  const sets = useLiveQuery(
+    () =>
+      db.sets
+        .where("exerciseId")
+        .equals(id)
+        .and((s) => s.completed)
+        .sortBy("date"),
+    [id]
+  );
+
+  const byDate = useMemo(() => {
+    if (!sets) return [];
+    const map = new Map<string, typeof sets>();
+    for (const s of sets) {
+      const arr = map.get(s.date) ?? [];
+      arr.push(s);
+      map.set(s.date, arr);
+    }
+    return [...map.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
+  }, [sets]);
+
+  const chartPoints = useMemo(() => {
+    if (!exercise) return [];
+    return byDate.map(([date, daySets]) => {
+      const isStrength = exercise.category === "strength";
+      const value = isStrength
+        ? Math.max(...daySets.map((s) => s.primary ?? 0))
+        : Math.max(...daySets.map((s) => s.secondary ?? s.primary ?? 0));
+      return { date, value };
+    });
+  }, [byDate, exercise]);
+
+  if (!exercise) return <div className="p-6 text-center text-slate-400">Loading…</div>;
+
+  const unit = exercise.category === "strength" ? "kg" : exercise.category === "cardio" ? "min" : "";
+
+  return (
+    <div className="mx-auto max-w-md px-4 pt-6">
+      <Link to="/history" className="mb-3 inline-block text-sm text-slate-400">
+        ‹ Back
+      </Link>
+      <h1 className="text-xl font-bold">{exercise.nameEn}</h1>
+      <p className="mb-4 text-sm text-slate-500">{exercise.nameRu}</p>
+
+      {chartPoints.length > 0 ? (
+        <div className="mb-6 rounded-2xl bg-slate-900 p-4">
+          <ProgressChart points={chartPoints} unit={unit} />
+        </div>
+      ) : (
+        <p className="mb-6 text-sm text-slate-500">No completed sets logged yet.</p>
+      )}
+
+      <h2 className="mb-2 text-sm font-semibold text-slate-400">All sessions (table view)</h2>
+      <div className="flex flex-col gap-2">
+        {byDate
+          .slice()
+          .reverse()
+          .map(([date, daySets]) => (
+            <div key={date} className="rounded-xl bg-slate-900 px-4 py-2.5">
+              <div className="text-xs text-slate-500">{date}</div>
+              <div className="text-sm">
+                {daySets
+                  .sort((a, b) => a.setIndex - b.setIndex)
+                  .map((s) =>
+                    exercise.category === "strength"
+                      ? `${s.secondary ?? "?"}@${s.primary ?? "?"}kg`
+                      : `${s.primary ?? "-"}km/${s.secondary ?? "-"}min`
+                  )
+                  .join(", ")}
+              </div>
+            </div>
+          ))}
+      </div>
+    </div>
+  );
+}

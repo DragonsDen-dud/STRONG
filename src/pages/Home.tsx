@@ -1,0 +1,67 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "../db";
+import type { Routine } from "../db/schema";
+import { createSessionFromRoutine } from "../lib/session";
+import VariantPicker from "../components/VariantPicker";
+
+type RoutineVariant = NonNullable<Routine["variants"]>[number];
+
+export default function Home() {
+  const navigate = useNavigate();
+  const routines = useLiveQuery(() => db.routines.toArray(), []);
+  const [picking, setPicking] = useState<Routine | null>(null);
+  const [starting, setStarting] = useState(false);
+
+  async function start(routine: Routine, variant?: RoutineVariant) {
+    if (starting) return;
+    setStarting(true);
+    try {
+      const id = await createSessionFromRoutine(routine, variant);
+      navigate(`/session/${id}`);
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  function handleBubbleTap(routine: Routine) {
+    if (routine.variants && routine.variants.length > 0) {
+      setPicking(routine);
+    } else {
+      start(routine);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-md px-4 pt-8">
+      <h1 className="mb-1 text-2xl font-bold">Strong Log</h1>
+      <p className="mb-6 text-sm text-slate-400">Pick a session to start</p>
+
+      <div className="grid grid-cols-3 gap-3">
+        {routines?.map((routine) => (
+          <button
+            key={routine.key}
+            onClick={() => handleBubbleTap(routine)}
+            disabled={starting}
+            className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl ${routine.color} text-white shadow-lg active:scale-95 transition-transform disabled:opacity-50`}
+          >
+            <span className="text-3xl">{routine.emoji}</span>
+            <span className="text-xs font-semibold">{routine.nameEn}</span>
+          </button>
+        ))}
+      </div>
+
+      {picking && (
+        <VariantPicker
+          routine={picking}
+          onCancel={() => setPicking(null)}
+          onPick={(variant) => {
+            setPicking(null);
+            start(picking, variant);
+          }}
+        />
+      )}
+    </div>
+  );
+}
