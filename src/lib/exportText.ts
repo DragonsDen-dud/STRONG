@@ -1,4 +1,6 @@
-import { db } from "../db";
+import { db, ensureMesocycle } from "../db";
+import { effectivePhase, PHASE_LABELS } from "./mesocycle";
+import { computeWeeklyVolume } from "./volume";
 
 /** Compact, token-light, human-readable summary of the last N days for pasting into Claude. */
 export async function buildClaudeExportText(days = 14): Promise<string> {
@@ -13,6 +15,30 @@ export async function buildClaudeExportText(days = 14): Promise<string> {
   const exerciseById = new Map(exercises.map((e) => [e.id!, e]));
 
   const lines: string[] = [];
+
+  const painSets = await db.sets
+    .where("date")
+    .aboveOrEqual(sinceIso)
+    .and((s) => Boolean(s.painFlag))
+    .toArray();
+  if (painSets.length > 0) {
+    const painLines = painSets
+      .sort((a, b) => (a.date < b.date ? -1 : 1))
+      .map((s) => `${exerciseById.get(s.exerciseId)?.nameEn ?? "Unknown"} (${s.date})`);
+    lines.push(`⚠ Pain noted: ${painLines.join("; ")}`);
+    lines.push("");
+  }
+
+  const meso = await ensureMesocycle();
+  lines.push(`Mesocycle: Week ${meso.currentWeek} of ${meso.totalWeeks} — ${PHASE_LABELS[effectivePhase(meso)]}`);
+
+  const volume = await computeWeeklyVolume();
+  lines.push(
+    "Volume (last 7d): " +
+      volume.map((v) => `${v.group.label} ${v.sets}/${v.group.min}-${v.group.max} (${v.status})`).join(", ")
+  );
+  lines.push("");
+
   lines.push(`Training log — last ${days} days (${sessions.length} sessions)`);
   lines.push("");
 

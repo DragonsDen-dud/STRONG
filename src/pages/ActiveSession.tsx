@@ -6,8 +6,10 @@ import type { Exercise, SetEntry } from "../db/schema";
 import { getPreviousSets } from "../lib/progression";
 import { addSetRow, finishSession } from "../lib/session";
 import { isHamstringExercise, flagPainOnSet } from "../lib/hamstringProtocol";
+import { checkForPR } from "../lib/pr";
 import SetRow from "../components/SetRow";
 import RestTimer from "../components/RestTimer";
+import PRToast from "../components/PRToast";
 
 export default function ActiveSession() {
   const { sessionId } = useParams();
@@ -20,6 +22,7 @@ export default function ActiveSession() {
 
   const [previousByExercise, setPreviousByExercise] = useState<Record<number, SetEntry[]>>({});
   const [rest, setRest] = useState<{ key: number; seconds: number } | null>(null);
+  const [prToast, setPrToast] = useState<{ key: number; message: string } | null>(null);
 
   const exerciseById = useMemo(() => {
     const map = new Map<number, Exercise>();
@@ -66,6 +69,12 @@ export default function ActiveSession() {
     await db.sets.update(set.id!, { completed: true, completedAt: new Date().toISOString() });
     if (exercise.defaultRestSec > 0) {
       setRest({ key: Date.now(), seconds: exercise.defaultRestSec });
+    }
+    if (exercise.category === "strength") {
+      const isPR = await checkForPR(exercise.id!, set.id!, set.primary, set.secondary);
+      if (isPR) {
+        setPrToast({ key: Date.now(), message: `New PR: ${exercise.nameEn} ${set.primary}kg × ${set.secondary}` });
+      }
     }
   }
 
@@ -134,6 +143,7 @@ export default function ActiveSession() {
       </div>
 
       {rest && <RestTimer key={rest.key} seconds={rest.seconds} onDone={() => setRest(null)} />}
+      {prToast && <PRToast key={prToast.key} message={prToast.message} onDone={() => setPrToast(null)} />}
     </div>
   );
 }

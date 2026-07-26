@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db";
+import AdherenceHeatmap from "../components/AdherenceHeatmap";
 
 export default function History() {
   const [tab, setTab] = useState<"sessions" | "exercises">("sessions");
@@ -44,6 +45,9 @@ export default function History() {
 
       {tab === "sessions" && (
         <div className="flex flex-col gap-2">
+          <div className="mb-1">
+            <AdherenceHeatmap />
+          </div>
           {sessions?.length === 0 && <p className="text-sm text-slate-500">No sessions yet — start one from Home.</p>}
           {sessions?.map((s) => (
             <Link
