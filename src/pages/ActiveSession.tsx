@@ -5,6 +5,7 @@ import { db } from "../db";
 import type { Exercise, SetEntry } from "../db/schema";
 import { getPreviousSets } from "../lib/progression";
 import { addSetRow, finishSession } from "../lib/session";
+import { isHamstringExercise, flagPainOnSet } from "../lib/hamstringProtocol";
 import SetRow from "../components/SetRow";
 import RestTimer from "../components/RestTimer";
 
@@ -68,6 +69,11 @@ export default function ActiveSession() {
     }
   }
 
+  async function handlePainToggle(set: SetEntry, exercise: Exercise, flagged: boolean) {
+    await db.sets.update(set.id!, { painFlag: flagged });
+    if (flagged) await flagPainOnSet(exercise.id!);
+  }
+
   async function handleFinish() {
     await finishSession(id);
     navigate("/history");
@@ -111,6 +117,8 @@ export default function ActiveSession() {
                     onUpdate={(patch) => db.sets.update(set.id!, patch)}
                     onComplete={() => (set.completed ? db.sets.update(set.id!, { completed: false }) : handleComplete(set, exercise))}
                     onDelete={() => db.sets.delete(set.id!)}
+                    showPainToggle={isHamstringExercise(exercise)}
+                    onTogglePain={(flagged) => handlePainToggle(set, exercise, flagged)}
                   />
                 ))}
               </div>

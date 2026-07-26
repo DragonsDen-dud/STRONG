@@ -4,11 +4,14 @@ import { HashRouter } from "react-router-dom";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App";
 import { seedDatabase } from "./db/seed";
+import { ensureMesocycle, ensureHamstringProtocol } from "./db";
 import "./index.css";
 
 registerSW({ immediate: true });
 
 seedDatabase().catch((err) => console.error("Failed to seed database", err));
+ensureMesocycle().catch((err) => console.error("Failed to init mesocycle", err));
+ensureHamstringProtocol().catch((err) => console.error("Failed to init hamstring protocol", err));
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

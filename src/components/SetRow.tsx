@@ -35,9 +35,12 @@ interface Props {
   onUpdate: (patch: Partial<SetEntry>) => void;
   onComplete: () => void;
   onDelete: () => void;
+  /** shown only for hamstring-protocol exercises; ties into the rehab stage gating */
+  showPainToggle?: boolean;
+  onTogglePain?: (flagged: boolean) => void;
 }
 
-export default function SetRow({ exercise, set, previous, onUpdate, onComplete, onDelete }: Props) {
+export default function SetRow({ exercise, set, previous, onUpdate, onComplete, onDelete, showPainToggle, onTogglePain }: Props) {
   const [labelA, labelB, labelC] = exercise.fieldLabels;
   const [stepA, stepB, stepC] = stepsFor(exercise.category);
   const showA = labelA !== "-";
@@ -59,6 +62,16 @@ export default function SetRow({ exercise, set, previous, onUpdate, onComplete, 
               Prev: {previous.primary ?? "-"}
               {showA && showB ? " × " : ""}
               {previous.secondary ?? "-"}
+            </button>
+          )}
+          {showPainToggle && (
+            <button
+              onClick={() => onTogglePain?.(!set.painFlag)}
+              className={`text-xs ${set.painFlag ? "text-rose-400" : "text-slate-500"}`}
+              aria-label="flag pain or cramp on this set"
+              aria-pressed={Boolean(set.painFlag)}
+            >
+              ⚠ {set.painFlag ? "Pain noted" : "Pain?"}
             </button>
           )}
           <button onClick={onDelete} className="text-xs text-slate-500" aria-label="delete set">

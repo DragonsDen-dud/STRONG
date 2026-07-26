@@ -52,6 +52,9 @@ export interface SetEntry {
   tertiary: number | null; // RIR or avg HR
   completed: boolean;
   completedAt?: string;
+  /** self-reported pain/cramp during this set; drives hamstring-protocol auto-flagging */
+  painFlag?: boolean;
+  painNote?: string;
 }
 
 export interface BodyLogEntry {
@@ -66,4 +69,25 @@ export interface Settings {
   units: "kg" | "lb";
   language: "en" | "ru";
   hasRequestedPersist: boolean;
+}
+
+export type MesocyclePhase = "ramp" | "peak" | "deload";
+
+export interface Mesocycle {
+  id: "current";
+  blockStartDate: string; // ISO date the current block began
+  currentWeek: number; // 1-based, within [1, totalWeeks]
+  totalWeeks: number; // default 6
+  /** manual override of the auto-derived phase; null/undefined = auto */
+  phaseOverride?: MesocyclePhase | null;
+}
+
+export interface HamstringProtocolState {
+  id: "current";
+  currentStage: number; // 1-4
+  /** stage number -> user confirmed this stage was pain-free */
+  stageConfirmations: Record<number, boolean>;
+  /** set true automatically when a pain-flagged set is logged against a hamstring exercise */
+  flagged: boolean;
+  flagNote?: string;
 }

@@ -5,6 +5,7 @@ import { db } from "../db";
 import type { Routine } from "../db/schema";
 import { createSessionFromRoutine } from "../lib/session";
 import VariantPicker from "../components/VariantPicker";
+import Dashboard from "../components/Dashboard";
 
 type RoutineVariant = NonNullable<Routine["variants"]>[number];
 
@@ -36,7 +37,9 @@ export default function Home() {
   return (
     <div className="mx-auto max-w-md px-4 pt-8">
       <h1 className="mb-1 text-2xl font-bold">Strong Log</h1>
-      <p className="mb-6 text-sm text-slate-400">Pick a session to start</p>
+      <p className="mb-4 text-sm text-slate-400">Pick a session to start</p>
+
+      <Dashboard />
 
       <div className="grid grid-cols-3 gap-3">
         {routines?.map((routine) => (
