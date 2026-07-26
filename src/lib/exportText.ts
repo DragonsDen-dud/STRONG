@@ -56,9 +56,10 @@ export async function buildClaudeExportText(days = 14): Promise<string> {
   }
 
   const bodyLog = await db.bodyLog.where("date").aboveOrEqual(sinceIso).sortBy("date");
-  if (bodyLog.length > 0) {
+  const withWeight = bodyLog.filter((b) => b.weightKg != null);
+  if (withWeight.length > 0) {
     lines.push("## Bodyweight");
-    lines.push(bodyLog.map((b) => `${b.date}: ${b.weightKg}kg`).join(", "));
+    lines.push(withWeight.map((b) => `${b.date}: ${b.weightKg}kg`).join(", "));
   }
 
   return lines.join("\n").trim();

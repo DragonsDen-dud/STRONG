@@ -5,12 +5,23 @@ import { db } from "../db";
 
 export default function History() {
   const [tab, setTab] = useState<"sessions" | "exercises">("sessions");
+  const [search, setSearch] = useState("");
+  const [muscleFilter, setMuscleFilter] = useState<string>("all");
 
   const sessions = useLiveQuery(() => db.sessions.orderBy("date").reverse().limit(60).toArray(), []);
   const exercises = useLiveQuery(
     () => db.exercises.toArray().then((list) => list.sort((a, b) => a.nameEn.localeCompare(b.nameEn))),
     []
   );
+
+  const muscleGroups = Array.from(new Set((exercises ?? []).map((e) => e.muscleGroup))).sort();
+
+  const filteredExercises = (exercises ?? []).filter((e) => {
+    if (muscleFilter !== "all" && e.muscleGroup !== muscleFilter) return false;
+    if (search.trim() === "") return true;
+    const q = search.trim().toLowerCase();
+    return e.nameEn.toLowerCase().includes(q) || e.nameRu.toLowerCase().includes(q);
+  });
 
   return (
     <div className="mx-auto max-w-md px-4 pt-6">
@@ -51,8 +62,33 @@ export default function History() {
       )}
 
       {tab === "exercises" && (
-        <div className="flex flex-col gap-1.5">
-          {exercises?.map((e) => (
+        <div className="flex flex-col gap-3">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search exercises…"
+            className="h-11 w-full rounded-xl bg-slate-800 px-3 text-sm text-white placeholder:text-slate-500"
+          />
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              onClick={() => setMuscleFilter("all")}
+              className={`rounded-full px-3 py-1 text-xs font-medium ${muscleFilter === "all" ? "bg-accent text-white" : "bg-slate-800 text-slate-400"}`}
+            >
+              All
+            </button>
+            {muscleGroups.map((mg) => (
+              <button
+                key={mg}
+                onClick={() => setMuscleFilter(mg)}
+                className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${muscleFilter === mg ? "bg-accent text-white" : "bg-slate-800 text-slate-400"}`}
+              >
+                {mg}
+              </button>
+            ))}
+          </div>
+          {filteredExercises.length === 0 && <p className="text-sm text-slate-500">No exercises match.</p>}
+          {filteredExercises.map((e) => (
             <Link
               key={e.id}
               to={`/history/${e.id}`}

@@ -73,3 +73,53 @@ export async function addSetRow(sessionId: number, exercise: Exercise): Promise<
 export async function finishSession(sessionId: number): Promise<void> {
   await db.sessions.update(sessionId, { finishedAt: new Date().toISOString() });
 }
+
+/** Latest finished session per routineKey, for deciding whether a "repeat last" shortcut applies. */
+export async function getLastFinishedSessionsByRoutine(): Promise<Record<string, { id: number; date: string }>> {
+  const sessions = await db.sessions.filter((s) => Boolean(s.finishedAt)).toArray();
+  const latest: Record<string, { id: number; date: string }> = {};
+  for (const s of sessions) {
+    const current = latest[s.routineKey];
+    if (!current || s.date > current.date) {
+      latest[s.routineKey] = { id: s.id!, date: s.date };
+    }
+  }
+  return latest;
+}
+
+/**
+ * Recreates the most recent finished session for this routine key with the exact same
+ * weights/reps (no double-progression suggestion) — for days you want to match, not progress.
+ */
+export async function repeatLastSession(routineKey: string): Promise<number | null> {
+  const candidates = await db.sessions.filter((s) => s.routineKey === routineKey && Boolean(s.finishedAt)).toArray();
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => (a.date < b.date ? 1 : -1));
+  const last = candidates[0];
+  const lastSets = await db.sets.where("sessionId").equals(last.id!).sortBy("order");
+  const date = todayIso();
+
+  return db.transaction("rw", db.sessions, db.sets, async () => {
+    const id = await db.sessions.add({
+      date,
+      routineKey: last.routineKey,
+      routineLabel: last.routineLabel,
+      variantKey: last.variantKey,
+      startedAt: new Date().toISOString(),
+    });
+    for (const s of lastSets) {
+      await db.sets.add({
+        sessionId: id,
+        exerciseId: s.exerciseId,
+        date,
+        order: s.order,
+        setIndex: s.setIndex,
+        primary: s.primary,
+        secondary: s.secondary,
+        tertiary: s.tertiary,
+        completed: false,
+      });
+    }
+    return id;
+  });
+}

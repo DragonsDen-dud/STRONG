@@ -88,7 +88,6 @@ export default function SetRow({ exercise, set, previous, onUpdate, onComplete, 
               value={set.primary}
               step={stepA.step}
               precision={stepA.precision}
-              disabled={set.completed}
               onChange={(v) => onUpdate({ primary: v })}
             />
           </div>
@@ -100,7 +99,6 @@ export default function SetRow({ exercise, set, previous, onUpdate, onComplete, 
               value={set.secondary}
               step={stepB.step}
               precision={stepB.precision}
-              disabled={set.completed}
               onChange={(v) => onUpdate({ secondary: v })}
             />
           </div>
@@ -112,7 +110,6 @@ export default function SetRow({ exercise, set, previous, onUpdate, onComplete, 
               value={set.tertiary}
               step={stepC.step}
               precision={stepC.precision}
-              disabled={set.completed}
               onChange={(v) => onUpdate({ tertiary: v })}
             />
           </div>

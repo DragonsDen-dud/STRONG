@@ -60,7 +60,11 @@ export interface SetEntry {
 export interface BodyLogEntry {
   id?: number;
   date: string;
-  weightKg: number;
+  weightKg?: number;
+  waterL?: number;
+  sleepHours?: number;
+  proteinG?: number;
+  calories?: number;
   notes?: string;
 }
 

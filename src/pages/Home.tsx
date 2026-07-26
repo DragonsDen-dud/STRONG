@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db";
 import type { Routine } from "../db/schema";
-import { createSessionFromRoutine } from "../lib/session";
+import { createSessionFromRoutine, repeatLastSession, getLastFinishedSessionsByRoutine } from "../lib/session";
 import VariantPicker from "../components/VariantPicker";
 import Dashboard from "../components/Dashboard";
 
@@ -12,6 +12,7 @@ type RoutineVariant = NonNullable<Routine["variants"]>[number];
 export default function Home() {
   const navigate = useNavigate();
   const routines = useLiveQuery(() => db.routines.toArray(), []);
+  const lastByRoutine = useLiveQuery(() => getLastFinishedSessionsByRoutine(), []);
   const [picking, setPicking] = useState<Routine | null>(null);
   const [starting, setStarting] = useState(false);
 
@@ -21,6 +22,17 @@ export default function Home() {
     try {
       const id = await createSessionFromRoutine(routine, variant);
       navigate(`/session/${id}`);
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  async function handleRepeat(routineKey: string) {
+    if (starting) return;
+    setStarting(true);
+    try {
+      const id = await repeatLastSession(routineKey);
+      if (id) navigate(`/session/${id}`);
     } finally {
       setStarting(false);
     }
@@ -43,15 +55,29 @@ export default function Home() {
 
       <div className="grid grid-cols-3 gap-3">
         {routines?.map((routine) => (
-          <button
-            key={routine.key}
-            onClick={() => handleBubbleTap(routine)}
-            disabled={starting}
-            className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl ${routine.color} text-white shadow-lg active:scale-95 transition-transform disabled:opacity-50`}
-          >
-            <span className="text-3xl">{routine.emoji}</span>
-            <span className="text-xs font-semibold">{routine.nameEn}</span>
-          </button>
+          <div key={routine.key} className="relative">
+            <button
+              onClick={() => handleBubbleTap(routine)}
+              disabled={starting}
+              className={`flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-2xl ${routine.color} text-white shadow-lg active:scale-95 transition-transform disabled:opacity-50`}
+            >
+              <span className="text-3xl">{routine.emoji}</span>
+              <span className="text-xs font-semibold">{routine.nameEn}</span>
+            </button>
+            {lastByRoutine?.[routine.key] && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleRepeat(routine.key);
+                }}
+                disabled={starting}
+                aria-label={`Repeat last ${routine.nameEn} session`}
+                className="absolute bottom-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/40 text-xs text-white backdrop-blur active:bg-black/60 disabled:opacity-50"
+              >
+                ↻
+              </button>
+            )}
+          </div>
         ))}
       </div>
 
