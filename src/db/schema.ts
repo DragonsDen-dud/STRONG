@@ -15,6 +15,9 @@ export interface Exercise {
   /** labels for the three loggable numeric fields, adapted per category */
   fieldLabels: readonly [string, string, string];
   notes?: string;
+  /** equipment/movement tags for the swap picker; backfilled onto existing rows at startup */
+  equipment?: string;
+  movementPattern?: string;
 }
 
 export interface Routine {
@@ -95,4 +98,10 @@ export interface HamstringProtocolState {
   /** set true automatically when a pain-flagged set is logged against a hamstring exercise */
   flagged: boolean;
   flagNote?: string;
+}
+
+/** Generic key-value row backing the Zustand persist adapter (e.g. the active-workout-mode store). */
+export interface KvEntry {
+  key: string;
+  value: string;
 }

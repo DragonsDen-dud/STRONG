@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import type { Exercise, Routine, Session, SetEntry, BodyLogEntry, Settings, Mesocycle, HamstringProtocolState } from "./schema";
+import type { Exercise, Routine, Session, SetEntry, BodyLogEntry, Settings, Mesocycle, HamstringProtocolState, KvEntry } from "./schema";
 
 export class StrongLogDB extends Dexie {
   exercises!: Table<Exercise, number>;
@@ -10,6 +10,7 @@ export class StrongLogDB extends Dexie {
   settings!: Table<Settings, string>;
   mesocycle!: Table<Mesocycle, string>;
   hamstringProtocol!: Table<HamstringProtocolState, string>;
+  kv!: Table<KvEntry, string>;
 
   constructor() {
     super("strong-log");
@@ -32,6 +33,18 @@ export class StrongLogDB extends Dexie {
       settings: "id",
       mesocycle: "id",
       hamstringProtocol: "id",
+    });
+    // v3 adds one new table (the Zustand active-workout-mode persist adapter) — additive only.
+    this.version(3).stores({
+      exercises: "++id, category, muscleGroup",
+      routines: "++id, key",
+      sessions: "++id, date, routineKey",
+      sets: "++id, sessionId, exerciseId, date, [exerciseId+date]",
+      bodyLog: "++id, date",
+      settings: "id",
+      mesocycle: "id",
+      hamstringProtocol: "id",
+      kv: "key",
     });
   }
 }

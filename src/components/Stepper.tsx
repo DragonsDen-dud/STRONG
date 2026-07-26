@@ -68,7 +68,19 @@ export default function Stepper({ value, step, min = 0, max = Infinity, precisio
         disabled={disabled}
         value={draft}
         aria-label={label}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => {
+          const raw = e.target.value;
+          setDraft(raw);
+          // Propagate on every keystroke (unclamped) so parent/Dexie state never lags behind
+          // what's on screen — e.g. tapping "complete" right after typing must see the typed
+          // value, not a stale pre-edit one. Clamping/rounding is still enforced on blur below.
+          if (raw.trim() === "") {
+            onChange(null);
+            return;
+          }
+          const num = Number(raw);
+          if (!Number.isNaN(num)) onChange(num);
+        }}
         onBlur={commitDraft}
         className="h-11 w-16 rounded-xl bg-slate-800 text-center text-lg font-semibold text-white disabled:opacity-60"
       />

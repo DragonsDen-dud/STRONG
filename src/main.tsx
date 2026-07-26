@@ -5,11 +5,14 @@ import { registerSW } from "virtual:pwa-register";
 import App from "./App";
 import { seedDatabase } from "./db/seed";
 import { ensureMesocycle, ensureHamstringProtocol } from "./db";
+import { backfillExerciseMetadata } from "./lib/exerciseMeta";
 import "./index.css";
 
 registerSW({ immediate: true });
 
-seedDatabase().catch((err) => console.error("Failed to seed database", err));
+seedDatabase()
+  .then(() => backfillExerciseMetadata())
+  .catch((err) => console.error("Failed to seed database", err));
 ensureMesocycle().catch((err) => console.error("Failed to init mesocycle", err));
 ensureHamstringProtocol().catch((err) => console.error("Failed to init hamstring protocol", err));
 

@@ -1,5 +1,7 @@
 import { Routes, Route } from "react-router-dom";
 import BottomNav from "./components/BottomNav";
+import WorkoutMiniBar from "./components/WorkoutMiniBar";
+import RestTimerWatcher from "./components/RestTimerWatcher";
 import Home from "./pages/Home";
 import ActiveSession from "./pages/ActiveSession";
 import History from "./pages/History";
@@ -8,10 +10,15 @@ import BodyLog from "./pages/BodyLog";
 import ExportPage from "./pages/ExportPage";
 import Volume from "./pages/Volume";
 import HamstringProtocol from "./pages/HamstringProtocol";
+import { useSessionStore } from "./store/sessionStore";
+import { useWakeLock } from "./lib/useWakeLock";
 
 export default function App() {
+  const sessionStatus = useSessionStore((s) => s.sessionStatus);
+  useWakeLock(sessionStatus === "active");
+
   return (
-    <div className="min-h-screen pb-24">
+    <div className={sessionStatus === "active" ? "min-h-screen pb-40" : "min-h-screen pb-24"}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/session/:sessionId" element={<ActiveSession />} />
@@ -22,7 +29,11 @@ export default function App() {
         <Route path="/volume" element={<Volume />} />
         <Route path="/hamstring-protocol" element={<HamstringProtocol />} />
       </Routes>
-      <BottomNav />
+      <div className="fixed inset-x-0 bottom-0 z-40 flex flex-col">
+        <WorkoutMiniBar />
+        <BottomNav />
+      </div>
+      <RestTimerWatcher />
     </div>
   );
 }

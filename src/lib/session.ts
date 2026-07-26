@@ -1,6 +1,7 @@
 import { db } from "../db";
 import type { Routine, Exercise } from "../db/schema";
 import { getPreviousSets, suggestNextSet } from "./progression";
+import { useSessionStore } from "../store/sessionStore";
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -44,6 +45,7 @@ export async function createSessionFromRoutine(
     return id;
   });
 
+  useSessionStore.getState().startSession(sessionId, routineLabel);
   return sessionId;
 }
 
@@ -72,6 +74,24 @@ export async function addSetRow(sessionId: number, exercise: Exercise): Promise<
 
 export async function finishSession(sessionId: number): Promise<void> {
   await db.sessions.update(sessionId, { finishedAt: new Date().toISOString() });
+  useSessionStore.getState().finishSession();
+}
+
+/** Deletes an in-progress session and all its sets outright — the explicit "Discard Workout" action. */
+export async function discardSession(sessionId: number): Promise<void> {
+  await db.transaction("rw", db.sessions, db.sets, async () => {
+    await db.sets.where("sessionId").equals(sessionId).delete();
+    await db.sessions.delete(sessionId);
+  });
+  useSessionStore.getState().discardSession();
+}
+
+/**
+ * Reassigns every set already logged for `oldExerciseId` in this session to `newExerciseId`,
+ * carrying over the exact weights/reps/RIR/completion state — the "swap exercise" action.
+ */
+export async function swapExercise(sessionId: number, oldExerciseId: number, newExerciseId: number): Promise<void> {
+  await db.sets.where({ sessionId, exerciseId: oldExerciseId }).modify({ exerciseId: newExerciseId });
 }
 
 /** Latest finished session per routineKey, for deciding whether a "repeat last" shortcut applies. */
@@ -99,7 +119,7 @@ export async function repeatLastSession(routineKey: string): Promise<number | nu
   const lastSets = await db.sets.where("sessionId").equals(last.id!).sortBy("order");
   const date = todayIso();
 
-  return db.transaction("rw", db.sessions, db.sets, async () => {
+  const sessionId = await db.transaction("rw", db.sessions, db.sets, async () => {
     const id = await db.sessions.add({
       date,
       routineKey: last.routineKey,
@@ -122,4 +142,7 @@ export async function repeatLastSession(routineKey: string): Promise<number | nu
     }
     return id;
   });
+
+  useSessionStore.getState().startSession(sessionId, last.routineLabel);
+  return sessionId;
 }

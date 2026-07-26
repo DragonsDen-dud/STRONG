@@ -4,12 +4,16 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db";
 import type { Exercise, SetEntry } from "../db/schema";
 import { getPreviousSets } from "../lib/progression";
-import { addSetRow, finishSession } from "../lib/session";
+import { addSetRow, finishSession, discardSession, swapExercise } from "../lib/session";
 import { isHamstringExercise, flagPainOnSet } from "../lib/hamstringProtocol";
 import { checkForPR } from "../lib/pr";
+import { useSessionStore } from "../store/sessionStore";
+import { useElapsedSeconds, formatDuration } from "../lib/useElapsed";
+import { requestNotificationPermission } from "../lib/notifications";
 import SetRow from "../components/SetRow";
 import RestTimer from "../components/RestTimer";
 import PRToast from "../components/PRToast";
+import ExerciseSwapPicker from "../components/ExerciseSwapPicker";
 
 export default function ActiveSession() {
   const { sessionId } = useParams();
@@ -20,9 +24,14 @@ export default function ActiveSession() {
   const sets = useLiveQuery(() => db.sets.where("sessionId").equals(id).sortBy("order"), [id]);
   const exercises = useLiveQuery(() => db.exercises.toArray(), []);
 
+  const storeSession = useSessionStore((s) => s.session);
+  const isLiveSession = storeSession?.sessionId === id;
+  const elapsedSeconds = useElapsedSeconds(isLiveSession ? storeSession!.startedAt : null);
+
   const [previousByExercise, setPreviousByExercise] = useState<Record<number, SetEntry[]>>({});
-  const [rest, setRest] = useState<{ key: number; seconds: number } | null>(null);
   const [prToast, setPrToast] = useState<{ key: number; message: string } | null>(null);
+  const [swapping, setSwapping] = useState<Exercise | null>(null);
+  const startRest = useSessionStore((s) => s.startRest);
 
   const exerciseById = useMemo(() => {
     const map = new Map<number, Exercise>();
@@ -68,7 +77,8 @@ export default function ActiveSession() {
   async function handleComplete(set: SetEntry, exercise: Exercise) {
     await db.sets.update(set.id!, { completed: true, completedAt: new Date().toISOString() });
     if (exercise.defaultRestSec > 0) {
-      setRest({ key: Date.now(), seconds: exercise.defaultRestSec });
+      requestNotificationPermission();
+      startRest(exercise.id!, exercise.nameEn, exercise.defaultRestSec);
     }
     if (exercise.category === "strength") {
       const isPR = await checkForPR(exercise.id!, set.id!, set.primary, set.secondary);
@@ -88,20 +98,45 @@ export default function ActiveSession() {
     navigate("/history");
   }
 
+  async function handleDiscard() {
+    if (!confirm("Discard this workout? All sets logged in it will be permanently deleted.")) return;
+    await discardSession(id);
+    navigate("/");
+  }
+
+  async function handleSwapPick(newExercise: Exercise) {
+    if (!swapping) return;
+    await swapExercise(id, swapping.id!, newExercise.id!);
+    setSwapping(null);
+  }
+
   return (
     <div className="mx-auto max-w-md px-4 pt-6">
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold">{session.routineLabel}</h1>
-          <p className="text-xs text-slate-400">{session.date}</p>
+          {isLiveSession && !session.finishedAt ? (
+            <p className="text-sm font-semibold tabular-nums text-accent-light">{formatDuration(elapsedSeconds)}</p>
+          ) : (
+            <p className="text-xs text-slate-400">{session.date}</p>
+          )}
         </div>
         {!session.finishedAt && (
-          <button
-            onClick={handleFinish}
-            className="min-h-[44px] rounded-full bg-accent px-4 text-sm font-semibold text-white active:bg-accent-light"
-          >
-            Finish
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={handleDiscard}
+              className="min-h-[44px] rounded-full bg-slate-800 px-3 text-sm font-semibold text-slate-300 active:bg-slate-700"
+              aria-label="Discard this workout"
+            >
+              Discard
+            </button>
+            <button
+              onClick={handleFinish}
+              className="min-h-[44px] rounded-full bg-accent px-4 text-sm font-semibold text-white active:bg-accent-light"
+            >
+              Finish
+            </button>
+          </div>
         )}
       </div>
 
@@ -114,10 +149,21 @@ export default function ActiveSession() {
 
           return (
             <section key={exId}>
-              <div className="mb-2">
-                <h2 className="text-base font-semibold">{exercise.nameEn}</h2>
-                <p className="text-xs text-slate-500">{exercise.nameRu}</p>
-                {exercise.notes && <p className="mt-0.5 text-xs italic text-slate-500">{exercise.notes}</p>}
+              <div className="mb-2 flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-semibold">{exercise.nameEn}</h2>
+                  <p className="text-xs text-slate-500">{exercise.nameRu}</p>
+                  {exercise.notes && <p className="mt-0.5 text-xs italic text-slate-500">{exercise.notes}</p>}
+                </div>
+                {!session.finishedAt && (
+                  <button
+                    onClick={() => setSwapping(exercise)}
+                    className="-m-2 shrink-0 p-2 text-xs font-medium text-accent-light"
+                    aria-label={`Swap ${exercise.nameEn} for a different exercise`}
+                  >
+                    ⇄ Swap
+                  </button>
+                )}
               </div>
               <div className="flex flex-col gap-2">
                 {exSets.map((set) => (
@@ -146,8 +192,16 @@ export default function ActiveSession() {
         })}
       </div>
 
-      {rest && <RestTimer key={rest.key} seconds={rest.seconds} onDone={() => setRest(null)} />}
+      <RestTimer />
       {prToast && <PRToast key={prToast.key} message={prToast.message} onDone={() => setPrToast(null)} />}
+      {swapping && (
+        <ExerciseSwapPicker
+          currentExercise={swapping}
+          excludeExerciseIds={exerciseIds}
+          onPick={handleSwapPick}
+          onCancel={() => setSwapping(null)}
+        />
+      )}
     </div>
   );
 }
