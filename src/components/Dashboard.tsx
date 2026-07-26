@@ -4,12 +4,14 @@ import { db } from "../db";
 import { effectivePhase, PHASE_LABELS, advanceWeek, startNewBlock, cyclePhaseOverride } from "../lib/mesocycle";
 import { computeWeeklyVolume } from "../lib/volume";
 import { getScheduleFlags } from "../lib/scheduleFlags";
+import { getBackupReminder } from "../lib/backupReminder";
 
 export default function Dashboard() {
   const meso = useLiveQuery(() => db.mesocycle.get("current"), []);
   const hamstring = useLiveQuery(() => db.hamstringProtocol.get("current"), []);
   const volume = useLiveQuery(() => computeWeeklyVolume(), []);
   const flags = useLiveQuery(() => getScheduleFlags(), []);
+  const backupReminder = useLiveQuery(() => getBackupReminder(), []);
 
   if (!meso) return null;
 
@@ -24,7 +26,11 @@ export default function Dashboard() {
           <div>
             <p className="text-sm font-semibold">
               Week {meso.currentWeek} of {meso.totalWeeks}
-              <button onClick={() => cyclePhaseOverride()} className="ml-1.5 text-accent-light">
+              <button
+                onClick={() => cyclePhaseOverride()}
+                className="-my-1 ml-1.5 p-1 text-accent-light"
+                aria-label="Cycle manual phase override (ramp / peak / deload / auto)"
+              >
                 — {PHASE_LABELS[phase]}
                 {isOverride ? " (manual)" : ""}
               </button>
@@ -34,8 +40,8 @@ export default function Dashboard() {
           <div className="flex gap-1.5">
             <button
               onClick={() => advanceWeek()}
-              className="rounded-full bg-slate-800 px-3 py-1.5 text-xs font-medium active:bg-slate-700"
-              aria-label="advance one week"
+              className="min-h-[44px] rounded-full bg-slate-800 px-3 text-xs font-medium active:bg-slate-700"
+              aria-label="Advance one week"
             >
               +1 week
             </button>
@@ -43,8 +49,8 @@ export default function Dashboard() {
               onClick={() => {
                 if (confirm("Start a new block? This resets to Week 1.")) startNewBlock();
               }}
-              className="rounded-full bg-slate-800 px-3 py-1.5 text-xs font-medium active:bg-slate-700"
-              aria-label="start new block"
+              className="min-h-[44px] rounded-full bg-slate-800 px-3 text-xs font-medium active:bg-slate-700"
+              aria-label="Start a new mesocycle block, resetting to Week 1"
             >
               New block
             </button>
@@ -70,6 +76,12 @@ export default function Dashboard() {
           className="rounded-2xl bg-rose-950/60 px-4 py-3 text-sm text-rose-200 ring-1 ring-rose-800"
         >
           ⚠ Hamstring stage not cleared — {hamstring.flagNote ?? "pain noted"}. Tap to review.
+        </Link>
+      )}
+
+      {backupReminder && (
+        <Link to="/export" className="rounded-2xl bg-amber-950/60 px-4 py-3 text-sm text-amber-200 ring-1 ring-amber-800">
+          💾 {backupReminder} Tap to back up now.
         </Link>
       )}
 

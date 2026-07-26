@@ -47,7 +47,7 @@ export default function ExerciseProgress() {
 
   return (
     <div className="mx-auto max-w-md px-4 pt-6">
-      <Link to="/history" className="mb-3 inline-block text-sm text-slate-400">
+      <Link to="/history" className="-m-2 mb-1 inline-block p-2 text-sm text-slate-400">
         ‹ Back
       </Link>
       <h1 className="text-xl font-bold">{exercise.nameEn}</h1>

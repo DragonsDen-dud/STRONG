@@ -31,13 +31,15 @@ export default function History() {
       <div className="mb-4 flex gap-2">
         <button
           onClick={() => setTab("sessions")}
-          className={`rounded-full px-4 py-1.5 text-sm font-medium ${tab === "sessions" ? "bg-accent text-white" : "bg-slate-800 text-slate-400"}`}
+          aria-pressed={tab === "sessions"}
+          className={`min-h-[44px] rounded-full px-4 text-sm font-medium ${tab === "sessions" ? "bg-accent text-white" : "bg-slate-800 text-slate-400"}`}
         >
           Sessions
         </button>
         <button
           onClick={() => setTab("exercises")}
-          className={`rounded-full px-4 py-1.5 text-sm font-medium ${tab === "exercises" ? "bg-accent text-white" : "bg-slate-800 text-slate-400"}`}
+          aria-pressed={tab === "exercises"}
+          className={`min-h-[44px] rounded-full px-4 text-sm font-medium ${tab === "exercises" ? "bg-accent text-white" : "bg-slate-800 text-slate-400"}`}
         >
           Exercises
         </button>
@@ -77,6 +79,7 @@ export default function History() {
           <div className="flex flex-wrap gap-1.5">
             <button
               onClick={() => setMuscleFilter("all")}
+              aria-pressed={muscleFilter === "all"}
               className={`rounded-full px-3 py-1 text-xs font-medium ${muscleFilter === "all" ? "bg-accent text-white" : "bg-slate-800 text-slate-400"}`}
             >
               All
@@ -85,6 +88,7 @@ export default function History() {
               <button
                 key={mg}
                 onClick={() => setMuscleFilter(mg)}
+                aria-pressed={muscleFilter === mg}
                 className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${muscleFilter === mg ? "bg-accent text-white" : "bg-slate-800 text-slate-400"}`}
               >
                 {mg}

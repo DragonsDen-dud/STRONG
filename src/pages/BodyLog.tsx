@@ -79,8 +79,11 @@ export default function BodyLog() {
       <h1 className="mb-4 text-xl font-bold">Body Log</h1>
 
       <div className="mb-6 rounded-2xl bg-slate-900 p-4">
-        <label className="mb-1 block text-[10px] text-slate-500">Date</label>
+        <label htmlFor="bodylog-date" className="mb-1 block text-[10px] text-slate-500">
+          Date
+        </label>
         <input
+          id="bodylog-date"
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
@@ -89,8 +92,11 @@ export default function BodyLog() {
 
         <div className="mb-3 grid grid-cols-2 gap-2">
           <div>
-            <label className="mb-1 block text-[10px] text-slate-500">Weight (kg)</label>
+            <label htmlFor="bodylog-weight" className="mb-1 block text-[10px] text-slate-500">
+              Weight (kg)
+            </label>
             <input
+              id="bodylog-weight"
               type="number"
               inputMode="decimal"
               value={weight}
@@ -100,8 +106,11 @@ export default function BodyLog() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[10px] text-slate-500">Water (L)</label>
+            <label htmlFor="bodylog-water" className="mb-1 block text-[10px] text-slate-500">
+              Water (L)
+            </label>
             <input
+              id="bodylog-water"
               type="number"
               inputMode="decimal"
               value={waterL}
@@ -111,8 +120,11 @@ export default function BodyLog() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[10px] text-slate-500">Sleep (hours)</label>
+            <label htmlFor="bodylog-sleep" className="mb-1 block text-[10px] text-slate-500">
+              Sleep (hours)
+            </label>
             <input
+              id="bodylog-sleep"
               type="number"
               inputMode="decimal"
               value={sleepHours}
@@ -122,8 +134,11 @@ export default function BodyLog() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[10px] text-slate-500">Protein (g)</label>
+            <label htmlFor="bodylog-protein" className="mb-1 block text-[10px] text-slate-500">
+              Protein (g)
+            </label>
             <input
+              id="bodylog-protein"
               type="number"
               inputMode="decimal"
               value={proteinG}
@@ -150,8 +165,11 @@ export default function BodyLog() {
         )}
 
         <div className="mb-3">
-          <label className="mb-1 block text-[10px] text-slate-500">Calories (optional)</label>
+          <label htmlFor="bodylog-calories" className="mb-1 block text-[10px] text-slate-500">
+            Calories (optional)
+          </label>
           <input
+            id="bodylog-calories"
             type="number"
             inputMode="decimal"
             value={calories}
@@ -163,8 +181,11 @@ export default function BodyLog() {
         </div>
 
         <div className="mb-3">
-          <label className="mb-1 block text-[10px] text-slate-500">Notes</label>
+          <label htmlFor="bodylog-notes" className="mb-1 block text-[10px] text-slate-500">
+            Notes
+          </label>
           <textarea
+            id="bodylog-notes"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
@@ -187,7 +208,9 @@ export default function BodyLog() {
             <button
               key={r}
               onClick={() => setTrendRange(r)}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${trendRange === r ? "bg-accent text-white" : "bg-slate-800 text-slate-400"}`}
+              aria-pressed={trendRange === r}
+              aria-label={`Show last ${r} days`}
+              className={`min-h-[44px] rounded-full px-3 text-xs font-medium ${trendRange === r ? "bg-accent text-white" : "bg-slate-800 text-slate-400"}`}
             >
               {r}d
             </button>

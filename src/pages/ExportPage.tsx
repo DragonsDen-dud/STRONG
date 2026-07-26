@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { buildClaudeExportText, copyToClipboard } from "../lib/exportText";
 import { buildJsonBackup, downloadJsonBackup, restoreFromJsonBackup } from "../lib/backup";
+import { recordBackupDone } from "../lib/backupReminder";
 
 export default function ExportPage() {
   const [text, setText] = useState("");
@@ -23,6 +24,7 @@ export default function ExportPage() {
   async function handleBackup() {
     const json = await buildJsonBackup();
     downloadJsonBackup(json);
+    await recordBackupDone();
   }
 
   async function handleRestoreFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -60,14 +62,25 @@ export default function ExportPage() {
         <h2 className="mb-2 text-sm font-semibold text-slate-300">Copy summary for Claude</h2>
         <div className="mb-2 flex gap-2">
           {[7, 14, 30].map((d) => (
-            <button key={d} onClick={() => handleGenerate(d)} className="rounded-full bg-slate-800 px-3 py-1.5 text-xs font-medium active:bg-slate-700">
+            <button
+              key={d}
+              onClick={() => handleGenerate(d)}
+              className="min-h-[44px] rounded-full bg-slate-800 px-3 text-xs font-medium active:bg-slate-700"
+              aria-label={`Generate export for the last ${d} days`}
+            >
               Last {d}d
             </button>
           ))}
         </div>
         {text && (
           <>
-            <textarea readOnly value={text} rows={10} className="mb-2 w-full rounded-xl bg-slate-900 p-3 text-xs text-slate-200" />
+            <textarea
+              readOnly
+              value={text}
+              rows={10}
+              aria-label="Claude export summary"
+              className="mb-2 w-full rounded-xl bg-slate-900 p-3 text-xs text-slate-200"
+            />
             <button onClick={handleCopy} className="w-full rounded-xl bg-accent py-3 text-sm font-semibold text-white active:bg-accent-light">
               {copied ? "Copied ✓" : "Copy to clipboard"}
             </button>

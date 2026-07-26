@@ -26,7 +26,7 @@ export default function HamstringProtocol() {
 
   return (
     <div className="mx-auto max-w-md px-4 pt-6">
-      <Link to="/" className="mb-3 inline-block text-sm text-slate-400">
+      <Link to="/" className="-m-2 mb-1 inline-block p-2 text-sm text-slate-400">
         ‹ Back
       </Link>
       <h1 className="mb-1 text-xl font-bold">Hamstring Protocol</h1>
@@ -88,7 +88,7 @@ export default function HamstringProtocol() {
                   <button
                     onClick={() => advanceHamstringStage()}
                     disabled={!canAdvance || stage.stage >= HAMSTRING_STAGES.length}
-                    className="rounded-xl bg-accent py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+                    className="min-h-[44px] rounded-xl bg-accent text-sm font-semibold text-white disabled:opacity-40"
                   >
                     Advance to next stage
                   </button>

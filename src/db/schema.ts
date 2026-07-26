@@ -73,6 +73,7 @@ export interface Settings {
   units: "kg" | "lb";
   language: "en" | "ru";
   hasRequestedPersist: boolean;
+  lastBackupAt?: string; // ISO datetime of the last JSON backup download
 }
 
 export type MesocyclePhase = "ramp" | "peak" | "deload";

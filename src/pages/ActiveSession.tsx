@@ -96,7 +96,10 @@ export default function ActiveSession() {
           <p className="text-xs text-slate-400">{session.date}</p>
         </div>
         {!session.finishedAt && (
-          <button onClick={handleFinish} className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white active:bg-accent-light">
+          <button
+            onClick={handleFinish}
+            className="min-h-[44px] rounded-full bg-accent px-4 text-sm font-semibold text-white active:bg-accent-light"
+          >
             Finish
           </button>
         )}
@@ -133,7 +136,8 @@ export default function ActiveSession() {
               </div>
               <button
                 onClick={() => addSetRow(id, exercise)}
-                className="mt-2 w-full rounded-xl border border-dashed border-slate-700 py-2.5 text-sm text-slate-400 active:bg-slate-900"
+                className="mt-2 min-h-[44px] w-full rounded-xl border border-dashed border-slate-700 text-sm text-slate-400 active:bg-slate-900"
+                aria-label={`Add set to ${exercise.nameEn}`}
               >
                 + Add set
               </button>

@@ -25,7 +25,7 @@ export default function Volume() {
 
   return (
     <div className="mx-auto max-w-md px-4 pt-6">
-      <Link to="/" className="mb-3 inline-block text-sm text-slate-400">
+      <Link to="/" className="-m-2 mb-1 inline-block p-2 text-sm text-slate-400">
         ‹ Back
       </Link>
       <h1 className="mb-1 text-xl font-bold">Weekly Volume</h1>

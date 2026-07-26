@@ -49,8 +49,23 @@ export default function ProgressChart({ points, unit }: Props) {
             cy={c.y}
             r={i === coords.length - 1 || i === 0 || i === activeIdx ? 4.5 : 3}
             fill={i === activeIdx ? "#818cf8" : "#4f46e5"}
-            onPointerDown={() => setActiveIdx(i)}
           />
+        ))}
+        {/* larger invisible hit targets, drawn on top, so touch/click doesn't require pinpoint accuracy on the small marks */}
+        {coords.map((c, i) => (
+          <circle
+            key={`hit-${i}`}
+            cx={c.x}
+            cy={c.y}
+            r={10}
+            fill="transparent"
+            onPointerDown={() => setActiveIdx(i)}
+          >
+            <title>
+              {c.date}: {c.value}
+              {unit}
+            </title>
+          </circle>
         ))}
         {coords.length > 1 && (
           <>

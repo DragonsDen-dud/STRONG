@@ -72,9 +72,9 @@ export default function Home() {
                 }}
                 disabled={starting}
                 aria-label={`Repeat last ${routine.nameEn} session`}
-                className="absolute bottom-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/40 text-xs text-white backdrop-blur active:bg-black/60 disabled:opacity-50"
+                className="absolute bottom-0 right-0 flex h-11 w-11 items-center justify-center disabled:opacity-50"
               >
-                ↻
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/40 text-xs text-white backdrop-blur">↻</span>
               </button>
             )}
           </div>
