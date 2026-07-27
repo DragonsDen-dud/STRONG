@@ -9,6 +9,7 @@ import { backfillExerciseMetadata } from "./lib/exerciseMeta";
 import { migrateFootballSplit, migrateFocusVariants } from "./lib/migrations";
 import { importTierHExercises } from "./lib/tierHExercises";
 import { backfillExerciseHashtags } from "./lib/exerciseHashtags";
+import { breakDownCompositeFlows } from "./lib/flowBreakdown";
 import "./index.css";
 
 registerSW({ immediate: true });
@@ -18,6 +19,7 @@ seedDatabase()
   .then(() => migrateFootballSplit())
   .then(() => migrateFocusVariants())
   .then(() => importTierHExercises())
+  .then(() => breakDownCompositeFlows())
   .then(() => backfillExerciseHashtags())
   .catch((err) => console.error("Failed to seed database", err));
 ensureMesocycle().catch((err) => console.error("Failed to init mesocycle", err));

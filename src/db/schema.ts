@@ -46,6 +46,8 @@ export interface Exercise {
   inGallery?: boolean;
   /** freeform hashtag-style tags (no leading #, e.g. "yoga", "pullup", "hamstring") — inferred at startup, filterable in the Master Gallery search */
   hashtags?: string[];
+  /** nameEn of the composite flow/sequence this pose is a sub-movement of (e.g. "Morning Yoga / Mobility Flow"), so its identity as part of a flow isn't lost even though it's independently selectable */
+  belongsToFlow?: string;
 }
 
 export interface Routine {

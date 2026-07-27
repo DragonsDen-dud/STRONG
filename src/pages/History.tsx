@@ -211,6 +211,9 @@ export default function History() {
                     ) : (
                       <p className="mt-1 text-[10px] italic text-slate-600">Not in any default workout</p>
                     )}
+                    {e.belongsToFlow && (
+                      <p className="mt-1 text-[10px] text-teal-400">Part of: {e.belongsToFlow}</p>
+                    )}
                     {(e.hashtags?.length ?? 0) > 0 && (
                       <div className="mt-1 flex flex-wrap gap-1">
                         {e.hashtags!.map((tag) => (

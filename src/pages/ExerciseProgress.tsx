@@ -185,9 +185,14 @@ export default function ExerciseProgress() {
         <p className="mb-6 text-sm text-slate-500">No completed sets logged yet.</p>
       ) : null}
 
-      {(exercise.executionSteps || exercise.commonMistakes || exercise.coachingCues || exercise.hypertrophyNotes) && (
+      {(exercise.executionSteps || exercise.commonMistakes || exercise.coachingCues || exercise.hypertrophyNotes || exercise.belongsToFlow) && (
         <div className="mb-6 rounded-2xl bg-slate-900 p-4">
           <h2 className="mb-2 text-sm font-semibold text-slate-300">Exercise info</h2>
+          {exercise.belongsToFlow && (
+            <p className="mb-2 text-xs text-teal-400">
+              Part of: {exercise.belongsToFlow} — pick just this pose, or browse the Gallery for the whole flow.
+            </p>
+          )}
           {(exercise.hamstringCaution || exercise.shoulderCaution) && (
             <p className="mb-2 text-xs font-semibold text-amber-400">
               ⚠️ {exercise.hamstringCaution ? "Hamstring caution" : "Shoulder caution"} — progress carefully, stop on sharp pain.
