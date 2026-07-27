@@ -57,6 +57,7 @@ export async function computeWeeklyVolume(days = 7): Promise<VolumeResult[]> {
   for (const s of sets) {
     const ex = exerciseById.get(s.exerciseId);
     if (!ex || ex.category !== "strength") continue;
+    if (ex.loggableType && ex.loggableType !== "sets") continue; // duration/completion entries aren't resistance-training "hard sets"
     countByMuscleGroup.set(ex.muscleGroup, (countByMuscleGroup.get(ex.muscleGroup) ?? 0) + 1);
   }
 

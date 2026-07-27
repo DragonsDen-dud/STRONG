@@ -8,15 +8,22 @@ interface StepConfig {
   precision: number;
 }
 
-function stepsFor(category: Exercise["category"]): [StepConfig, StepConfig, StepConfig] {
-  if (category === "cardio") {
+function stepsFor(exercise: Pick<Exercise, "category" | "loggableType">): [StepConfig, StepConfig, StepConfig] {
+  if (exercise.loggableType === "duration") {
+    return [
+      { step: 5, min: 1, max: 3600, precision: 0 }, // duration (sec)
+      { step: 1, min: 0, max: 100, precision: 0 }, // spare
+      { step: 1, min: 0, max: 10, precision: 0 }, // feel (1-10)
+    ];
+  }
+  if (exercise.category === "cardio") {
     return [
       { step: 0.1, min: 0.1, max: 200, precision: 1 }, // distance (km)
       { step: 1, min: 1, max: 600, precision: 0 }, // duration (min)
       { step: 1, min: 0, max: 220, precision: 0 }, // avg HR / effort
     ];
   }
-  if (category === "mobility") {
+  if (exercise.category === "mobility") {
     return [
       { step: 1, min: 1, max: 500, precision: 0 },
       { step: 1, min: 1, max: 200, precision: 0 }, // reps / rounds
@@ -44,7 +51,7 @@ interface Props {
 
 export default function SetRow({ exercise, set, previous, onUpdate, onComplete, onDelete, showPainToggle, onTogglePain }: Props) {
   const [labelA, labelB, labelC] = exercise.fieldLabels;
-  const [stepA, stepB, stepC] = stepsFor(exercise.category);
+  const [stepA, stepB, stepC] = stepsFor(exercise);
   const showA = labelA !== "-";
   const showB = labelB !== "-";
   const showC = labelC !== "-";

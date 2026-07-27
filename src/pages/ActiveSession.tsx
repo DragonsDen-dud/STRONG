@@ -105,7 +105,8 @@ export default function ActiveSession() {
   }
 
   async function handleComplete(set: SetEntry, exercise: Exercise) {
-    if (settings?.feedbackLoopEnabled && exercise.defaultRestSec > 0) {
+    const isSetsBased = (exercise.loggableType ?? "sets") === "sets";
+    if (settings?.feedbackLoopEnabled && exercise.defaultRestSec > 0 && isSetsBased) {
       setOutcomePromptFor({ set, exercise });
       return;
     }

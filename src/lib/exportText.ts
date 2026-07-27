@@ -62,9 +62,15 @@ export async function buildClaudeExportText(days = 14): Promise<string> {
     for (const [exerciseId, exSets] of byExercise) {
       const ex = exerciseById.get(exerciseId);
       const name = ex?.nameEn ?? "Unknown";
+      const loggableType = ex?.loggableType ?? "sets";
       exSets.sort((a, b) => a.setIndex - b.setIndex);
 
-      if (ex?.category === "strength") {
+      if (loggableType === "completion") {
+        lines.push(`${name}: completed${exSets.length > 1 ? ` ×${exSets.length}` : ""}`);
+      } else if (loggableType === "duration") {
+        const parts = exSets.map((s) => `${s.primary ?? "?"}s`);
+        lines.push(`${name}: ${parts.join(", ")}`);
+      } else if (ex?.category === "strength") {
         const parts = exSets.map((s) => `${s.secondary ?? "?"}@${s.primary ?? "?"}kg${s.tertiary != null ? `(RIR${s.tertiary})` : ""}`);
         lines.push(`${name}: ${parts.join(", ")}`);
       } else {

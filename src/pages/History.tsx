@@ -10,7 +10,7 @@ import SessionActionsSheet from "../components/SessionActionsSheet";
 
 export default function History() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState<"sessions" | "exercises">("sessions");
+  const [tab, setTab] = useState<"sessions" | "exercises" | "gallery">("sessions");
   const [search, setSearch] = useState("");
   const [muscleFilter, setMuscleFilter] = useState<string>("all");
   const [actionsFor, setActionsFor] = useState<Session | null>(null);
@@ -62,6 +62,8 @@ export default function History() {
     return e.nameEn.toLowerCase().includes(q) || e.nameRu.toLowerCase().includes(q);
   });
 
+  const galleryExercises = filteredExercises.filter((e) => e.inGallery === true);
+
   return (
     <div className="mx-auto max-w-md px-4 pt-6">
       <h1 className="mb-4 text-xl font-bold">History</h1>
@@ -80,6 +82,13 @@ export default function History() {
           className={`min-h-[44px] rounded-full px-4 text-sm font-medium ${tab === "exercises" ? "bg-accent text-white" : "bg-slate-800 text-slate-400"}`}
         >
           Exercises
+        </button>
+        <button
+          onClick={() => setTab("gallery")}
+          aria-pressed={tab === "gallery"}
+          className={`min-h-[44px] rounded-full px-4 text-sm font-medium ${tab === "gallery" ? "bg-accent text-white" : "bg-slate-800 text-slate-400"}`}
+        >
+          Gallery
         </button>
       </div>
 
@@ -143,6 +152,38 @@ export default function History() {
               <div>
                 <div className="font-medium">{e.nameEn}</div>
                 <div className="text-xs text-slate-500">{e.nameRu}</div>
+              </div>
+              <span className="text-slate-600">›</span>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {tab === "gallery" && (
+        <div className="flex flex-col gap-3">
+          <p className="text-xs text-slate-500">
+            Imported exercises not attached to any workout by default — browse anytime, or add one via "+ Add Exercise" mid-session
+            or the Custom Workout builder.
+          </p>
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search the gallery…"
+            className="h-11 w-full rounded-xl bg-slate-800 px-3 text-sm text-white placeholder:text-slate-500"
+          />
+          {galleryExercises.length === 0 && <p className="text-sm text-slate-500">No gallery exercises match.</p>}
+          {galleryExercises.map((e) => (
+            <Link
+              key={e.id}
+              to={`/history/${e.id}`}
+              className="flex items-center justify-between rounded-xl bg-slate-900 px-4 py-3 active:bg-slate-800"
+            >
+              <div>
+                <div className="font-medium">{e.nameEn}</div>
+                <div className="text-xs text-slate-500">
+                  {e.nameRu} · {e.muscleGroup}
+                </div>
               </div>
               <span className="text-slate-600">›</span>
             </Link>

@@ -45,7 +45,9 @@ export default function ExerciseProgress() {
 
   if (!exercise) return <div className="p-6 text-center text-slate-400">Loading…</div>;
 
-  const unit = exercise.category === "strength" ? "kg" : exercise.category === "cardio" ? "min" : "";
+  const loggableType = exercise.loggableType ?? "sets";
+  const unit = loggableType === "duration" ? "s" : exercise.category === "strength" ? "kg" : exercise.category === "cardio" ? "min" : "";
+  const showChart = loggableType !== "completion";
   const bestWeight = chartPoints.length > 0 ? Math.max(...chartPoints.map((p) => p.value)) : null;
   const hasGoal = exercise.category === "strength" && typeof exercise.targetWeightKg === "number";
   // Pull-ups/dips-style exercises log "Added weight" rather than total weight — bodyweight-only
@@ -175,12 +177,47 @@ export default function ExerciseProgress() {
         </div>
       )}
 
-      {chartPoints.length > 0 ? (
+      {showChart && chartPoints.length > 0 ? (
         <div className="mb-6 rounded-2xl bg-slate-900 p-4">
           <ProgressChart points={chartPoints} unit={unit} />
         </div>
-      ) : (
+      ) : loggableType !== "completion" ? (
         <p className="mb-6 text-sm text-slate-500">No completed sets logged yet.</p>
+      ) : null}
+
+      {(exercise.executionSteps || exercise.commonMistakes || exercise.coachingCues || exercise.hypertrophyNotes) && (
+        <div className="mb-6 rounded-2xl bg-slate-900 p-4">
+          <h2 className="mb-2 text-sm font-semibold text-slate-300">Exercise info</h2>
+          {(exercise.hamstringCaution || exercise.shoulderCaution) && (
+            <p className="mb-2 text-xs font-semibold text-amber-400">
+              ⚠️ {exercise.hamstringCaution ? "Hamstring caution" : "Shoulder caution"} — progress carefully, stop on sharp pain.
+            </p>
+          )}
+          {exercise.executionSteps && (
+            <p className="mb-2 text-xs text-slate-400">
+              <span className="font-semibold text-slate-300">Execution: </span>
+              {exercise.executionSteps}
+            </p>
+          )}
+          {exercise.commonMistakes && (
+            <p className="mb-2 text-xs text-slate-400">
+              <span className="font-semibold text-slate-300">Common mistakes: </span>
+              {exercise.commonMistakes}
+            </p>
+          )}
+          {exercise.coachingCues && (
+            <p className="mb-2 text-xs text-slate-400">
+              <span className="font-semibold text-slate-300">Cues: </span>
+              {exercise.coachingCues}
+            </p>
+          )}
+          {exercise.hypertrophyNotes && (
+            <p className="text-xs text-slate-400">
+              <span className="font-semibold text-slate-300">Why: </span>
+              {exercise.hypertrophyNotes}
+            </p>
+          )}
+        </div>
       )}
 
       <h2 className="mb-2 text-sm font-semibold text-slate-400">All sessions (table view)</h2>
@@ -194,11 +231,13 @@ export default function ExerciseProgress() {
               <div className="text-sm">
                 {daySets
                   .sort((a, b) => a.setIndex - b.setIndex)
-                  .map((s) =>
-                    exercise.category === "strength"
+                  .map((s) => {
+                    if (loggableType === "completion") return "done";
+                    if (loggableType === "duration") return `${s.primary ?? "?"}s`;
+                    return exercise.category === "strength"
                       ? `${s.secondary ?? "?"}@${s.primary ?? "?"}kg`
-                      : `${s.primary ?? "-"}km/${s.secondary ?? "-"}min`
-                  )
+                      : `${s.primary ?? "-"}km/${s.secondary ?? "-"}min`;
+                  })
                   .join(", ")}
               </div>
             </div>

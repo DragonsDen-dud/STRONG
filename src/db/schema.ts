@@ -3,6 +3,13 @@ export type ExerciseCategory = "strength" | "cardio" | "mobility";
 /** How a just-completed set felt, self-reported — drives the Tier G feedback loop (rest length + next set's pre-fill). */
 export type SetOutcome = "easy" | "ok" | "hard" | "failed";
 
+/**
+ * How this exercise is logged: "sets" is the existing weight/reps/RIR-style structure; "duration"
+ * logs a hold/effort length in seconds instead of reps; "completion" is a single done/not-done
+ * checkmark for flows that aren't meaningfully countable. Absent means "sets" (pre-Tier-H rows).
+ */
+export type LoggableType = "sets" | "duration" | "completion";
+
 export interface Exercise {
   id?: number;
   nameEn: string;
@@ -25,6 +32,18 @@ export interface Exercise {
   isCompound?: boolean;
   /** user-set weight goal in kg for strength exercises; null means explicitly cleared, undefined means never set */
   targetWeightKg?: number | null;
+  loggableType?: LoggableType;
+  /** step-by-step technique, common mistakes, coaching cues, and hypertrophy rationale for the exercise library's info view */
+  executionSteps?: string;
+  commonMistakes?: string;
+  coachingCues?: string;
+  hypertrophyNotes?: string;
+  /** wired into the existing hamstring-protocol pain-toggle/gating system via isHamstringExercise(), not a parallel one */
+  hamstringCaution?: boolean;
+  /** surfaced as a caution note under the exercise name during logging, same pattern as existing informal caution notes */
+  shoulderCaution?: boolean;
+  /** true = imported but not attached to any routine/variant by default; browsable in the Master Exercise Gallery, addable via Tier D/C pickers */
+  inGallery?: boolean;
 }
 
 export interface Routine {

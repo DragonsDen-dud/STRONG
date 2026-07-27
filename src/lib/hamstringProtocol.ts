@@ -70,8 +70,12 @@ export async function advanceHamstringStage(): Promise<void> {
   await db.hamstringProtocol.update("current", { currentStage: state.currentStage + 1 });
 }
 
-export function isHamstringExercise(exercise: Pick<Exercise, "muscleGroup" | "nameEn">): boolean {
-  return exercise.muscleGroup === "hamstrings" || HAMSTRING_STAGES.some((s) => s.matchNames.includes(exercise.nameEn));
+export function isHamstringExercise(exercise: Pick<Exercise, "muscleGroup" | "nameEn" | "hamstringCaution">): boolean {
+  return (
+    exercise.muscleGroup === "hamstrings" ||
+    exercise.hamstringCaution === true ||
+    HAMSTRING_STAGES.some((s) => s.matchNames.includes(exercise.nameEn))
+  );
 }
 
 /** Called when a set is marked with a pain flag; auto-unclears the current stage if the exercise is hamstring-related. */
