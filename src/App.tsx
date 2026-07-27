@@ -3,6 +3,7 @@ import BottomNav from "./components/BottomNav";
 import WorkoutMiniBar from "./components/WorkoutMiniBar";
 import RestTimerWatcher from "./components/RestTimerWatcher";
 import Home from "./pages/Home";
+import CategoryScreen from "./pages/CategoryScreen";
 import ActiveSession from "./pages/ActiveSession";
 import History from "./pages/History";
 import ExerciseProgress from "./pages/ExerciseProgress";
@@ -21,6 +22,7 @@ export default function App() {
     <div className={sessionStatus === "active" ? "min-h-screen pb-40" : "min-h-screen pb-24"}>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/category/:routineKey" element={<CategoryScreen />} />
         <Route path="/session/:sessionId" element={<ActiveSession />} />
         <Route path="/history" element={<History />} />
         <Route path="/history/:exerciseId" element={<ExerciseProgress />} />

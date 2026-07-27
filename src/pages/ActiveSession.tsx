@@ -116,7 +116,7 @@ export default function ActiveSession() {
         <div>
           <h1 className="text-xl font-bold">{session.routineLabel}</h1>
           {isLiveSession && !session.finishedAt ? (
-            <p className="text-sm font-semibold tabular-nums text-accent-light">{formatDuration(elapsedSeconds)}</p>
+            <p className="text-3xl font-extrabold leading-tight tabular-nums text-accent-light">{formatDuration(elapsedSeconds)}</p>
           ) : (
             <p className="text-xs text-slate-400">{session.date}</p>
           )}

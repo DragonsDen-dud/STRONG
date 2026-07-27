@@ -3,34 +3,19 @@ import { useNavigate } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db";
 import type { Routine } from "../db/schema";
-import { createSessionFromRoutine, repeatLastSession, getLastFinishedSessionsByRoutine } from "../lib/session";
-import VariantPicker from "../components/VariantPicker";
+import { repeatLastSession, getLastFinishedSessionsByRoutine } from "../lib/session";
 import Dashboard from "../components/Dashboard";
 import { useSessionStore } from "../store/sessionStore";
-
-type RoutineVariant = NonNullable<Routine["variants"]>[number];
 
 export default function Home() {
   const navigate = useNavigate();
   const routines = useLiveQuery(() => db.routines.toArray(), []);
   const lastByRoutine = useLiveQuery(() => getLastFinishedSessionsByRoutine(), []);
-  const [picking, setPicking] = useState<Routine | null>(null);
   const [starting, setStarting] = useState(false);
 
   const sessionStatus = useSessionStore((s) => s.sessionStatus);
   const activeSession = useSessionStore((s) => s.session);
   const hasActiveSession = sessionStatus === "active" && activeSession != null;
-
-  async function start(routine: Routine, variant?: RoutineVariant) {
-    if (starting || hasActiveSession) return;
-    setStarting(true);
-    try {
-      const id = await createSessionFromRoutine(routine, variant);
-      navigate(`/session/${id}`);
-    } finally {
-      setStarting(false);
-    }
-  }
 
   async function handleRepeat(routineKey: string) {
     if (starting || hasActiveSession) return;
@@ -44,12 +29,9 @@ export default function Home() {
   }
 
   function handleBubbleTap(routine: Routine) {
-    if (hasActiveSession) return;
-    if (routine.variants && routine.variants.length > 0) {
-      setPicking(routine);
-    } else {
-      start(routine);
-    }
+    // Browsing a category never starts a workout — that only happens from the
+    // category screen's explicit "Start Workout" button.
+    navigate(`/category/${routine.key}`);
   }
 
   return (
@@ -70,8 +52,7 @@ export default function Home() {
           <div key={routine.key} className="relative">
             <button
               onClick={() => handleBubbleTap(routine)}
-              disabled={starting || hasActiveSession}
-              className={`flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-2xl ${routine.color} text-white shadow-lg active:scale-95 transition-transform disabled:opacity-40`}
+              className={`flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-2xl ${routine.color} text-white shadow-lg active:scale-95 transition-transform`}
             >
               <span className="text-3xl">{routine.emoji}</span>
               <span className="text-xs font-semibold">{routine.nameEn}</span>
@@ -92,17 +73,6 @@ export default function Home() {
           </div>
         ))}
       </div>
-
-      {picking && (
-        <VariantPicker
-          routine={picking}
-          onCancel={() => setPicking(null)}
-          onPick={(variant) => {
-            setPicking(null);
-            start(picking, variant);
-          }}
-        />
-      )}
     </div>
   );
 }

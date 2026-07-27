@@ -18,6 +18,8 @@ export interface Exercise {
   /** equipment/movement tags for the swap picker; backfilled onto existing rows at startup */
   equipment?: string;
   movementPattern?: string;
+  /** compound (multi-joint) vs isolation — drives the rest-timer rationale caption */
+  isCompound?: boolean;
 }
 
 export interface Routine {

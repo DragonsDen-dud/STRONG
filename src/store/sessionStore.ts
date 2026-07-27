@@ -1,12 +1,15 @@
 import { create } from "zustand";
 import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
 import { db } from "../db";
+import type { SetOutcome } from "../lib/restRationale";
 
 export interface RestTimerState {
   startedAt: number; // epoch ms
   durationSec: number;
   exerciseId: number;
   exerciseLabel: string;
+  /** the feedback-loop outcome (Tier G) that produced this rest, if any — drives the rationale caption */
+  lastOutcome?: SetOutcome;
 }
 
 export interface ActiveWorkoutSession {
@@ -23,7 +26,7 @@ interface SessionStoreState {
   startSession: (sessionId: number, routineLabel: string) => void;
   finishSession: () => void;
   discardSession: () => void;
-  startRest: (exerciseId: number, exerciseLabel: string, durationSec: number) => void;
+  startRest: (exerciseId: number, exerciseLabel: string, durationSec: number, lastOutcome?: SetOutcome) => void;
   adjustRest: (deltaSec: number) => void;
   clearRest: () => void;
   setHasHydrated: (value: boolean) => void;
@@ -62,8 +65,8 @@ export const useSessionStore = create<SessionStoreState>()(
 
       discardSession: () => set({ sessionStatus: "idle", session: null, restTimer: null }),
 
-      startRest: (exerciseId, exerciseLabel, durationSec) =>
-        set({ restTimer: { startedAt: Date.now(), durationSec, exerciseId, exerciseLabel } }),
+      startRest: (exerciseId, exerciseLabel, durationSec, lastOutcome) =>
+        set({ restTimer: { startedAt: Date.now(), durationSec, exerciseId, exerciseLabel, lastOutcome } }),
 
       adjustRest: (deltaSec) =>
         set((state) =>
