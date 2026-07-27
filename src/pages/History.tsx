@@ -7,6 +7,7 @@ import { discardSession, restartSessionFromHistory, resumeSession } from "../lib
 import { effectiveDurationMin } from "../lib/sessionDuration";
 import { useSessionStore } from "../store/sessionStore";
 import AdherenceHeatmap from "../components/AdherenceHeatmap";
+import WeekStreakStrip from "../components/WeekStreakStrip";
 import SessionActionsSheet from "../components/SessionActionsSheet";
 
 export default function History() {
@@ -95,6 +96,9 @@ export default function History() {
 
       {tab === "sessions" && (
         <div className="flex flex-col gap-2">
+          <div className="mb-3">
+            <WeekStreakStrip />
+          </div>
           <div className="mb-1">
             <AdherenceHeatmap />
           </div>
