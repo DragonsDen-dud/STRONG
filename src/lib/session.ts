@@ -120,6 +120,20 @@ export async function finishSession(sessionId: number): Promise<void> {
 }
 
 /**
+ * Edits a historical session's date, cascading the change to all its sets' own (denormalized)
+ * `date` field so future "previous sets" lookups for these exercises stay consistent.
+ */
+export async function updateSessionDate(sessionId: number, newDate: string): Promise<void> {
+  await db.transaction("rw", db.sessions, db.sets, async () => {
+    await db.sessions.update(sessionId, { date: newDate });
+    const sets = await db.sets.where("sessionId").equals(sessionId).toArray();
+    for (const s of sets) {
+      await db.sets.update(s.id!, { date: newDate });
+    }
+  });
+}
+
+/**
  * Deletes a session and all its sets outright — used both for the in-progress "Discard Workout"
  * action and for permanently deleting a session from History. Only clears the live session store
  * if the session being deleted is the one it's currently tracking, so deleting an unrelated
