@@ -1,13 +1,22 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db";
+import type { Session } from "../db/schema";
+import { discardSession, restartSessionFromHistory, resumeSession } from "../lib/session";
+import { useSessionStore } from "../store/sessionStore";
 import AdherenceHeatmap from "../components/AdherenceHeatmap";
+import SessionActionsSheet from "../components/SessionActionsSheet";
 
 export default function History() {
+  const navigate = useNavigate();
   const [tab, setTab] = useState<"sessions" | "exercises">("sessions");
   const [search, setSearch] = useState("");
   const [muscleFilter, setMuscleFilter] = useState<string>("all");
+  const [actionsFor, setActionsFor] = useState<Session | null>(null);
+
+  const storeSession = useSessionStore((s) => s.session);
+  const hasActiveSession = useSessionStore((s) => s.sessionStatus === "active");
 
   const sessions = useLiveQuery(() => db.sessions.orderBy("date").reverse().limit(60).toArray(), []);
   const exercises = useLiveQuery(
@@ -16,6 +25,35 @@ export default function History() {
   );
 
   const muscleGroups = Array.from(new Set((exercises ?? []).map((e) => e.muscleGroup))).sort();
+
+  async function handleContinueOrEdit() {
+    if (!actionsFor) return;
+    const id = actionsFor.id!;
+    setActionsFor(null);
+    navigate(`/session/${id}`);
+  }
+
+  async function handleResume() {
+    if (!actionsFor || hasActiveSession) return;
+    const id = actionsFor.id!;
+    await resumeSession(id);
+    setActionsFor(null);
+    navigate(`/session/${id}`);
+  }
+
+  async function handleRestart() {
+    if (!actionsFor || hasActiveSession) return;
+    const id = await restartSessionFromHistory(actionsFor.id!);
+    setActionsFor(null);
+    if (id) navigate(`/session/${id}`);
+  }
+
+  async function handleDelete() {
+    if (!actionsFor) return;
+    if (!confirm(`Delete this ${actionsFor.routineLabel} session? All sets logged in it will be permanently deleted.`)) return;
+    await discardSession(actionsFor.id!);
+    setActionsFor(null);
+  }
 
   const filteredExercises = (exercises ?? []).filter((e) => {
     if (muscleFilter !== "all" && e.muscleGroup !== muscleFilter) return false;
@@ -52,17 +90,22 @@ export default function History() {
           </div>
           {sessions?.length === 0 && <p className="text-sm text-slate-500">No sessions yet — start one from Home.</p>}
           {sessions?.map((s) => (
-            <Link
-              key={s.id}
-              to={`/session/${s.id}`}
-              className="flex items-center justify-between rounded-xl bg-slate-900 px-4 py-3 active:bg-slate-800"
-            >
-              <div>
-                <div className="font-medium">{s.routineLabel}</div>
-                <div className="text-xs text-slate-500">{s.date}</div>
-              </div>
-              {!s.finishedAt && <span className="text-xs font-semibold text-amber-400">in progress</span>}
-            </Link>
+            <div key={s.id} className="flex items-center gap-1 rounded-xl bg-slate-900 pr-1 active:bg-slate-800">
+              <Link to={`/session/${s.id}`} className="flex flex-1 items-center justify-between px-4 py-3">
+                <div>
+                  <div className="font-medium">{s.routineLabel}</div>
+                  <div className="text-xs text-slate-500">{s.date}</div>
+                </div>
+                {!s.finishedAt && <span className="text-xs font-semibold text-amber-400">in progress</span>}
+              </Link>
+              <button
+                onClick={() => setActionsFor(s)}
+                className="flex h-11 w-11 shrink-0 items-center justify-center text-lg text-slate-400"
+                aria-label={`More actions for ${s.routineLabel} on ${s.date}`}
+              >
+                ⋯
+              </button>
+            </div>
           ))}
         </div>
       )}
@@ -110,6 +153,19 @@ export default function History() {
             </Link>
           ))}
         </div>
+      )}
+
+      {actionsFor && (
+        <SessionActionsSheet
+          session={actionsFor}
+          isLiveSession={storeSession?.sessionId === actionsFor.id}
+          hasActiveSession={hasActiveSession}
+          onContinue={handleContinueOrEdit}
+          onResume={handleResume}
+          onRestart={handleRestart}
+          onDelete={handleDelete}
+          onCancel={() => setActionsFor(null)}
+        />
       )}
     </div>
   );

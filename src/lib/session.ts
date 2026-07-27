@@ -1,5 +1,5 @@
 import { db } from "../db";
-import type { Routine, Exercise } from "../db/schema";
+import type { Routine, Exercise, Session, SetEntry } from "../db/schema";
 import { getPreviousSets, suggestNextSet } from "./progression";
 import { useSessionStore } from "../store/sessionStore";
 
@@ -96,13 +96,20 @@ export async function finishSession(sessionId: number): Promise<void> {
   useSessionStore.getState().finishSession();
 }
 
-/** Deletes an in-progress session and all its sets outright — the explicit "Discard Workout" action. */
+/**
+ * Deletes a session and all its sets outright — used both for the in-progress "Discard Workout"
+ * action and for permanently deleting a session from History. Only clears the live session store
+ * if the session being deleted is the one it's currently tracking, so deleting an unrelated
+ * finished session from History never disrupts a workout actively in progress elsewhere.
+ */
 export async function discardSession(sessionId: number): Promise<void> {
   await db.transaction("rw", db.sessions, db.sets, async () => {
     await db.sets.where("sessionId").equals(sessionId).delete();
     await db.sessions.delete(sessionId);
   });
-  useSessionStore.getState().discardSession();
+  if (useSessionStore.getState().session?.sessionId === sessionId) {
+    useSessionStore.getState().discardSession();
+  }
 }
 
 /**
@@ -183,27 +190,19 @@ export async function getLastFinishedSessionsByRoutine(): Promise<Record<string,
   return latest;
 }
 
-/**
- * Recreates the most recent finished session for this routine key with the exact same
- * weights/reps (no double-progression suggestion) — for days you want to match, not progress.
- */
-export async function repeatLastSession(routineKey: string): Promise<number | null> {
-  const candidates = await db.sessions.filter((s) => s.routineKey === routineKey && Boolean(s.finishedAt)).toArray();
-  if (candidates.length === 0) return null;
-  candidates.sort((a, b) => (a.date < b.date ? 1 : -1));
-  const last = candidates[0];
-  const lastSets = await db.sets.where("sessionId").equals(last.id!).sortBy("order");
+/** Shared by repeatLastSession and restartSessionFromHistory — clones a session's exercise list into a brand-new one dated today, with sets reset to not-completed. */
+async function cloneSessionAsNew(source: Session, sourceSets: SetEntry[]): Promise<number> {
   const date = todayIso();
 
   const sessionId = await db.transaction("rw", db.sessions, db.sets, async () => {
     const id = await db.sessions.add({
       date,
-      routineKey: last.routineKey,
-      routineLabel: last.routineLabel,
-      variantKey: last.variantKey,
+      routineKey: source.routineKey,
+      routineLabel: source.routineLabel,
+      variantKey: source.variantKey,
       startedAt: new Date().toISOString(),
     });
-    for (const s of lastSets) {
+    for (const s of sourceSets.slice().sort((a, b) => a.order - b.order)) {
       await db.sets.add({
         sessionId: id,
         exerciseId: s.exerciseId,
@@ -219,6 +218,39 @@ export async function repeatLastSession(routineKey: string): Promise<number | nu
     return id;
   });
 
-  useSessionStore.getState().startSession(sessionId, last.routineLabel);
+  useSessionStore.getState().startSession(sessionId, source.routineLabel);
   return sessionId;
+}
+
+/**
+ * Recreates the most recent finished session for this routine key with the exact same
+ * weights/reps (no double-progression suggestion) — for days you want to match, not progress.
+ */
+export async function repeatLastSession(routineKey: string): Promise<number | null> {
+  const candidates = await db.sessions.filter((s) => s.routineKey === routineKey && Boolean(s.finishedAt)).toArray();
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => (a.date < b.date ? 1 : -1));
+  const last = candidates[0];
+  const lastSets = await db.sets.where("sessionId").equals(last.id!).sortBy("order");
+  return cloneSessionAsNew(last, lastSets);
+}
+
+/** "Restart" action from History — clones any specific past session (finished or not) into a fresh one dated today. */
+export async function restartSessionFromHistory(sessionId: number): Promise<number | null> {
+  const source = await db.sessions.get(sessionId);
+  if (!source) return null;
+  const sourceSets = await db.sets.where("sessionId").equals(sessionId).sortBy("order");
+  return cloneSessionAsNew(source, sourceSets);
+}
+
+/**
+ * Re-registers an in-progress session as the live session in the store — for the rare case where
+ * a session's finishedAt was never set but it fell out of the session store (e.g. after a browser
+ * data anomaly). Does nothing if the session doesn't exist or is already finished.
+ */
+export async function resumeSession(sessionId: number): Promise<boolean> {
+  const session = await db.sessions.get(sessionId);
+  if (!session || session.finishedAt) return false;
+  useSessionStore.getState().startSession(sessionId, session.routineLabel);
+  return true;
 }
