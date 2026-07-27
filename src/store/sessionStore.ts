@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
 import { db } from "../db";
-import type { SetOutcome } from "../lib/restRationale";
+import type { SetOutcome } from "../db/schema";
 
 export interface RestTimerState {
   startedAt: number; // epoch ms

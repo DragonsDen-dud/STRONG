@@ -1,6 +1,7 @@
 import { db } from "../db";
 import type { Routine, Exercise, Session, SetEntry } from "../db/schema";
 import { getPreviousSets, suggestNextSet } from "./progression";
+import { applyFeedbackAdjustment } from "./feedbackLoop";
 import { useSessionStore } from "../store/sessionStore";
 
 function todayIso(): string {
@@ -78,15 +79,28 @@ export async function addSetRow(sessionId: number, exercise: Exercise): Promise<
   const suggestion = existing.length > 0 ? null : suggestNextSet(exercise, previous, nextIndex - 1);
   const last = existing[existing.length - 1];
 
+  let base = {
+    primary: last ? last.primary : suggestion?.primary ?? null,
+    secondary: last ? last.secondary : suggestion?.secondary ?? null,
+    tertiary: last ? last.tertiary : suggestion?.tertiary ?? null,
+  };
+
+  if (last?.outcome) {
+    const settings = await db.settings.get("app");
+    if (settings?.feedbackLoopEnabled) {
+      base = applyFeedbackAdjustment(exercise, base, last.outcome);
+    }
+  }
+
   return db.sets.add({
     sessionId,
     exerciseId: exercise.id!,
     date: session.date,
     order: existing.length > 0 ? Math.max(...existing.map((s) => s.order)) + 1 : 0,
     setIndex: nextIndex,
-    primary: last ? last.primary : suggestion?.primary ?? null,
-    secondary: last ? last.secondary : suggestion?.secondary ?? null,
-    tertiary: last ? last.tertiary : suggestion?.tertiary ?? null,
+    primary: base.primary,
+    secondary: base.secondary,
+    tertiary: base.tertiary,
     completed: false,
   });
 }

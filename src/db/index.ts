@@ -54,7 +54,7 @@ export const db = new StrongLogDB();
 export async function ensureSettings(): Promise<Settings> {
   const existing = await db.settings.get("app");
   if (existing) return existing;
-  const defaults: Settings = { id: "app", units: "kg", language: "en", hasRequestedPersist: false };
+  const defaults: Settings = { id: "app", units: "kg", language: "en", hasRequestedPersist: false, feedbackLoopEnabled: false };
   await db.settings.put(defaults);
   return defaults;
 }

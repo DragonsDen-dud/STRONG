@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db";
-import type { Exercise, SetEntry } from "../db/schema";
+import type { Exercise, SetEntry, SetOutcome } from "../db/schema";
 import { getPreviousSets } from "../lib/progression";
 import {
   addSetRow,
@@ -24,6 +24,7 @@ import PRToast from "../components/PRToast";
 import ExerciseSwapPicker from "../components/ExerciseSwapPicker";
 import AddExercisePicker from "../components/AddExercisePicker";
 import AddExerciseScopePrompt from "../components/AddExerciseScopePrompt";
+import SetOutcomePrompt from "../components/SetOutcomePrompt";
 
 export default function ActiveSession() {
   const { sessionId } = useParams();
@@ -33,6 +34,7 @@ export default function ActiveSession() {
   const session = useLiveQuery(() => db.sessions.get(id), [id]);
   const sets = useLiveQuery(() => db.sets.where("sessionId").equals(id).sortBy("order"), [id]);
   const exercises = useLiveQuery(() => db.exercises.toArray(), []);
+  const settings = useLiveQuery(() => db.settings.get("app"), []);
 
   const storeSession = useSessionStore((s) => s.session);
   const isLiveSession = storeSession?.sessionId === id;
@@ -43,6 +45,7 @@ export default function ActiveSession() {
   const [swapping, setSwapping] = useState<Exercise | null>(null);
   const [addingExercise, setAddingExercise] = useState(false);
   const [scopePromptFor, setScopePromptFor] = useState<Exercise | null>(null);
+  const [outcomePromptFor, setOutcomePromptFor] = useState<{ set: SetEntry; exercise: Exercise } | null>(null);
   const startRest = useSessionStore((s) => s.startRest);
   const canPermanent = useLiveQuery(() => canAddPermanently(id), [id]);
 
@@ -87,11 +90,11 @@ export default function ActiveSession() {
     setsByExercise.set(s.exerciseId, arr);
   }
 
-  async function handleComplete(set: SetEntry, exercise: Exercise) {
-    await db.sets.update(set.id!, { completed: true, completedAt: new Date().toISOString() });
+  async function completeSet(set: SetEntry, exercise: Exercise, outcome?: SetOutcome) {
+    await db.sets.update(set.id!, { completed: true, completedAt: new Date().toISOString(), outcome });
     if (exercise.defaultRestSec > 0) {
       requestNotificationPermission();
-      startRest(exercise.id!, exercise.nameEn, exercise.defaultRestSec);
+      startRest(exercise.id!, exercise.nameEn, exercise.defaultRestSec, outcome);
     }
     if (exercise.category === "strength") {
       const isPR = await checkForPR(exercise.id!, set.id!, set.primary, set.secondary);
@@ -99,6 +102,28 @@ export default function ActiveSession() {
         setPrToast({ key: Date.now(), message: `New PR: ${exercise.nameEn} ${set.primary}kg × ${set.secondary}` });
       }
     }
+  }
+
+  async function handleComplete(set: SetEntry, exercise: Exercise) {
+    if (settings?.feedbackLoopEnabled && exercise.defaultRestSec > 0) {
+      setOutcomePromptFor({ set, exercise });
+      return;
+    }
+    await completeSet(set, exercise);
+  }
+
+  async function handleOutcomePick(outcome: SetOutcome) {
+    if (!outcomePromptFor) return;
+    const { set, exercise } = outcomePromptFor;
+    setOutcomePromptFor(null);
+    await completeSet(set, exercise, outcome);
+  }
+
+  function handleOutcomeSkip() {
+    if (!outcomePromptFor) return;
+    const { set, exercise } = outcomePromptFor;
+    setOutcomePromptFor(null);
+    completeSet(set, exercise);
   }
 
   async function handlePainToggle(set: SetEntry, exercise: Exercise, flagged: boolean) {
@@ -265,6 +290,7 @@ export default function ActiveSession() {
           onCancel={() => setScopePromptFor(null)}
         />
       )}
+      {outcomePromptFor && <SetOutcomePrompt onPick={handleOutcomePick} onSkip={handleOutcomeSkip} />}
     </div>
   );
 }

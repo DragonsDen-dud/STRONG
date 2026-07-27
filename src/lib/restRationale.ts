@@ -1,6 +1,4 @@
-import type { Exercise } from "../db/schema";
-
-export type SetOutcome = "easy" | "ok" | "hard" | "failed";
+import type { Exercise, SetOutcome } from "../db/schema";
 
 /**
  * Static, pre-written rest-duration rationale — a small lookup, not generated text.

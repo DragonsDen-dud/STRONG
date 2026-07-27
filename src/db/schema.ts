@@ -1,5 +1,8 @@
 export type ExerciseCategory = "strength" | "cardio" | "mobility";
 
+/** How a just-completed set felt, self-reported — drives the Tier G feedback loop (rest length + next set's pre-fill). */
+export type SetOutcome = "easy" | "ok" | "hard" | "failed";
+
 export interface Exercise {
   id?: number;
   nameEn: string;
@@ -64,6 +67,8 @@ export interface SetEntry {
   /** self-reported pain/cramp during this set; drives hamstring-protocol auto-flagging */
   painFlag?: boolean;
   painNote?: string;
+  /** self-reported feel of this set (Tier G); only ever informs the NEXT set's suggested pre-fill, never rewrites this set's own logged values */
+  outcome?: SetOutcome;
 }
 
 export interface BodyLogEntry {
@@ -83,6 +88,8 @@ export interface Settings {
   language: "en" | "ru";
   hasRequestedPersist: boolean;
   lastBackupAt?: string; // ISO datetime of the last JSON backup download
+  /** opt-in: prompts for how a set felt after completing it, and uses that to adjust the next set's pre-fill and rest length */
+  feedbackLoopEnabled?: boolean;
 }
 
 export type MesocyclePhase = "ramp" | "peak" | "deload";

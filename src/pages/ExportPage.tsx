@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db, ensureSettings } from "../db";
 import { buildClaudeExportText, copyToClipboard } from "../lib/exportText";
 import { buildJsonBackup, downloadJsonBackup, restoreFromJsonBackup } from "../lib/backup";
 import { recordBackupDone } from "../lib/backupReminder";
@@ -9,6 +11,13 @@ export default function ExportPage() {
   const [persistStatus, setPersistStatus] = useState<string | null>(null);
   const [restoreMsg, setRestoreMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const settings = useLiveQuery(() => db.settings.get("app"), []);
+
+  async function toggleFeedbackLoop() {
+    await ensureSettings();
+    await db.settings.update("app", { feedbackLoopEnabled: !settings?.feedbackLoopEnabled });
+  }
 
   async function handleGenerate(days: number) {
     const t = await buildClaudeExportText(days);
@@ -106,12 +115,29 @@ export default function ExportPage() {
         {restoreMsg && <p className="mt-2 text-xs text-slate-400">{restoreMsg}</p>}
       </section>
 
-      <section>
+      <section className="mb-6">
         <h2 className="mb-2 text-sm font-semibold text-slate-300">Persistent storage</h2>
         <button onClick={requestPersist} className="w-full rounded-xl bg-slate-800 py-3 text-sm font-semibold active:bg-slate-700">
           Request persistent storage
         </button>
         {persistStatus && <p className="mt-2 text-xs text-slate-400">{persistStatus}</p>}
+      </section>
+
+      <section>
+        <h2 className="mb-2 text-sm font-semibold text-slate-300">Feedback loop</h2>
+        <p className="mb-2 text-xs text-slate-500">
+          After completing a set, ask how it felt and use that to suggest an easier or harder next set — also extends rest
+          after a hard or failed set. Never changes sets you've already logged.
+        </p>
+        <button
+          onClick={toggleFeedbackLoop}
+          aria-pressed={Boolean(settings?.feedbackLoopEnabled)}
+          className={`min-h-[44px] w-full rounded-xl text-sm font-semibold ${
+            settings?.feedbackLoopEnabled ? "bg-accent text-white" : "bg-slate-800 text-slate-300"
+          }`}
+        >
+          {settings?.feedbackLoopEnabled ? "On — tap to turn off" : "Off — tap to turn on"}
+        </button>
       </section>
     </div>
   );
