@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Exercise, SetEntry } from "../db/schema";
 import Stepper from "./Stepper";
 
@@ -49,12 +50,54 @@ interface Props {
   onTogglePain?: (flagged: boolean) => void;
 }
 
+function TargetRepsEditor({ value, onChange }: { value: number | null; onChange: (v: number) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+
+  if (editing) {
+    return (
+      <input
+        type="number"
+        inputMode="numeric"
+        autoFocus
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onFocus={(e) => e.currentTarget.select()}
+        onBlur={() => {
+          const n = parseInt(draft, 10);
+          if (Number.isFinite(n) && n > 0) onChange(n);
+          setEditing(false);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        aria-label="Target reps"
+        className="h-7 w-14 rounded bg-slate-800 px-1.5 text-xs text-white"
+      />
+    );
+  }
+  return (
+    <button
+      onClick={() => {
+        setDraft(value != null ? String(value) : "");
+        setEditing(true);
+      }}
+      className="-m-2 p-2 text-xs text-slate-400 underline decoration-dotted"
+      aria-label={`Edit target reps, currently ${value ?? "not set"}`}
+    >
+      🎯 Target: {value ?? "—"}
+    </button>
+  );
+}
+
 export default function SetRow({ exercise, set, previous, onUpdate, onComplete, onDelete, showPainToggle, onTogglePain }: Props) {
   const [labelA, labelB, labelC] = exercise.fieldLabels;
   const [stepA, stepB, stepC] = stepsFor(exercise);
   const showA = labelA !== "-";
   const showB = labelB !== "-";
   const showC = labelC !== "-";
+  const showTarget = exercise.category === "strength" && (exercise.loggableType ?? "sets") === "sets";
+  const completionPct = showTarget && set.completed && set.targetReps ? Math.round(((set.secondary ?? 0) / set.targetReps) * 100) : null;
 
   function applyPrevious() {
     if (!previous) return;
@@ -66,6 +109,7 @@ export default function SetRow({ exercise, set, previous, onUpdate, onComplete, 
       <div className="mb-2 flex items-center justify-between">
         <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">Set {set.setIndex}</span>
         <div className="flex items-center gap-4">
+          {showTarget && <TargetRepsEditor value={set.targetReps ?? null} onChange={(v) => onUpdate({ targetReps: v })} />}
           {previous && (
             <button onClick={applyPrevious} className="-m-2 p-2 text-xs text-accent-light underline decoration-dotted">
               Prev: {previous.primary ?? "-"}
@@ -143,6 +187,9 @@ export default function SetRow({ exercise, set, previous, onUpdate, onComplete, 
           ✓
         </button>
       </div>
+      {completionPct != null && (
+        <p className="mt-1.5 text-right text-xs text-slate-500">Target completion: {completionPct}%</p>
+      )}
     </div>
   );
 }

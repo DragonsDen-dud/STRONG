@@ -88,6 +88,8 @@ export interface SetEntry {
   painNote?: string;
   /** self-reported feel of this set (Tier G); only ever informs the NEXT set's suggested pre-fill, never rewrites this set's own logged values */
   outcome?: SetOutcome;
+  /** explicit rep target for this set, distinct from the actual logged reps (secondary); editable by the user; null/undefined for exercises without a meaningful rep target (duration/completion types, or cardio) */
+  targetReps?: number | null;
 }
 
 export interface BodyLogEntry {

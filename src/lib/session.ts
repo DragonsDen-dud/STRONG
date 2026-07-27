@@ -8,6 +8,13 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+/** Target reps only make sense for sets×reps×weight-type strength exercises — same exclusion as the volume dashboard and feedback loop. */
+function targetRepsFor(exercise: Exercise, secondary: number | null): number | null {
+  if (exercise.category !== "strength") return null;
+  if ((exercise.loggableType ?? "sets") !== "sets") return null;
+  return secondary;
+}
+
 export interface RoutineSelection {
   /** exercises to include — the union already merged/deduped by the caller for multi-select focus variants */
   exerciseIds: number[];
@@ -49,6 +56,7 @@ async function createSessionWithExercises(
         secondary: suggestion.secondary,
         tertiary: suggestion.tertiary,
         completed: false,
+        targetReps: targetRepsFor(exercise, suggestion.secondary),
       });
     }
     return id;
@@ -102,6 +110,7 @@ export async function addSetRow(sessionId: number, exercise: Exercise): Promise<
     secondary: base.secondary,
     tertiary: base.tertiary,
     completed: false,
+    targetReps: targetRepsFor(exercise, base.secondary),
   });
 }
 
@@ -154,6 +163,7 @@ export async function addExerciseToSession(sessionId: number, exercise: Exercise
     secondary: suggestion.secondary,
     tertiary: suggestion.tertiary,
     completed: false,
+    targetReps: targetRepsFor(exercise, suggestion.secondary),
   });
 }
 
@@ -227,6 +237,7 @@ async function cloneSessionAsNew(source: Session, sourceSets: SetEntry[]): Promi
         secondary: s.secondary,
         tertiary: s.tertiary,
         completed: false,
+        targetReps: s.targetReps,
       });
     }
     return id;

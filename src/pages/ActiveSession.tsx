@@ -15,6 +15,7 @@ import {
 } from "../lib/session";
 import { isHamstringExercise, flagPainOnSet } from "../lib/hamstringProtocol";
 import { checkForPR } from "../lib/pr";
+import { computeSessionCompletion } from "../lib/completion";
 import { useSessionStore } from "../store/sessionStore";
 import { useElapsedSeconds, formatDuration } from "../lib/useElapsed";
 import { requestNotificationPermission } from "../lib/notifications";
@@ -48,6 +49,7 @@ export default function ActiveSession() {
   const [outcomePromptFor, setOutcomePromptFor] = useState<{ set: SetEntry; exercise: Exercise } | null>(null);
   const startRest = useSessionStore((s) => s.startRest);
   const canPermanent = useLiveQuery(() => canAddPermanently(id), [id]);
+  const completion = useLiveQuery(() => computeSessionCompletion(id), [id]);
 
   const exerciseById = useMemo(() => {
     const map = new Map<number, Exercise>();
@@ -200,6 +202,23 @@ export default function ActiveSession() {
           </div>
         )}
       </div>
+
+      {session.finishedAt && completion && completion.overallPct != null && (
+        <div className="mb-6 rounded-2xl bg-slate-900 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Avg target completion</p>
+          <p className="text-2xl font-bold">{Math.round(completion.overallPct)}%</p>
+          {completion.byExercise.length > 1 && (
+            <div className="mt-2 flex flex-col gap-1">
+              {completion.byExercise.map((e) => (
+                <div key={e.exerciseId} className="flex justify-between text-xs text-slate-400">
+                  <span>{e.nameEn}</span>
+                  <span>{Math.round(e.pct)}%</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-col gap-6">
         {exerciseIds.map((exId) => {
