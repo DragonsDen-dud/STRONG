@@ -5,6 +5,7 @@ import { db } from "../db";
 import type { Session } from "../db/schema";
 import { discardSession, restartSessionFromHistory, resumeSession } from "../lib/session";
 import { effectiveDurationMin } from "../lib/sessionDuration";
+import { tagsForExercise } from "../lib/exerciseTags";
 import { useSessionStore } from "../store/sessionStore";
 import AdherenceHeatmap from "../components/AdherenceHeatmap";
 import WeekStreakStrip from "../components/WeekStreakStrip";
@@ -25,6 +26,7 @@ export default function History() {
     () => db.exercises.toArray().then((list) => list.sort((a, b) => a.nameEn.localeCompare(b.nameEn))),
     []
   );
+  const routines = useLiveQuery(() => db.routines.toArray(), []);
 
   const muscleGroups = Array.from(new Set((exercises ?? []).map((e) => e.muscleGroup))).sort();
 
@@ -64,7 +66,7 @@ export default function History() {
     return e.nameEn.toLowerCase().includes(q) || e.nameRu.toLowerCase().includes(q);
   });
 
-  const galleryExercises = filteredExercises.filter((e) => e.inGallery === true);
+  const galleryExercises = filteredExercises;
 
   return (
     <div className="mx-auto max-w-md px-4 pt-6">
@@ -170,8 +172,9 @@ export default function History() {
       {tab === "gallery" && (
         <div className="flex flex-col gap-3">
           <p className="text-xs text-slate-500">
-            Imported exercises not attached to any workout by default — browse anytime, or add one via "+ Add Exercise" mid-session
-            or the Custom Workout builder.
+            Every exercise in the database, in one comprehensive reference — including ones already in a default
+            workout (tagged below) and gallery-only ones you can add anytime via "+ Add Exercise" mid-session or the
+            Custom Workout builder.
           </p>
           <input
             type="text"
@@ -180,22 +183,36 @@ export default function History() {
             placeholder="Search the gallery…"
             className="h-11 w-full rounded-xl bg-slate-800 px-3 text-sm text-white placeholder:text-slate-500"
           />
-          {galleryExercises.length === 0 && <p className="text-sm text-slate-500">No gallery exercises match.</p>}
-          {galleryExercises.map((e) => (
-            <Link
-              key={e.id}
-              to={`/history/${e.id}`}
-              className="flex items-center justify-between rounded-xl bg-slate-900 px-4 py-3 active:bg-slate-800"
-            >
-              <div>
-                <div className="font-medium">{e.nameEn}</div>
-                <div className="text-xs text-slate-500">
-                  {e.nameRu} · {e.muscleGroup}
+          {galleryExercises.length === 0 && <p className="text-sm text-slate-500">No exercises match.</p>}
+          {galleryExercises.map((e) => {
+            const tags = tagsForExercise(routines ?? [], e.id!);
+            return (
+              <Link
+                key={e.id}
+                to={`/history/${e.id}`}
+                className="flex items-center justify-between rounded-xl bg-slate-900 px-4 py-3 active:bg-slate-800"
+              >
+                <div>
+                  <div className="font-medium">{e.nameEn}</div>
+                  <div className="text-xs text-slate-500">
+                    {e.nameRu} · {e.muscleGroup}
+                  </div>
+                  {tags.length > 0 ? (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {tags.map((tag) => (
+                        <span key={tag} className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-[10px] italic text-slate-600">Not in any default workout</p>
+                  )}
                 </div>
-              </div>
-              <span className="text-slate-600">›</span>
-            </Link>
-          ))}
+                <span className="shrink-0 text-slate-600">›</span>
+              </Link>
+            );
+          })}
         </div>
       )}
 
