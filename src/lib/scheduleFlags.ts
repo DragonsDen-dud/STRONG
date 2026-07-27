@@ -20,14 +20,15 @@ function weekBounds(date: Date): [string, string] {
   return [isoDate(monday), isoDate(sunday)];
 }
 
-const HIGH_IMPACT_ROUTINE_KEYS = ["legs", "football"];
+const FOOTBALL_ROUTINE_KEYS = ["football-pickup", "football-match"];
+const HIGH_IMPACT_ROUTINE_KEYS = ["legs", ...FOOTBALL_ROUTINE_KEYS];
 
 export async function getScheduleFlags(now = new Date()): Promise<ScheduleFlag[]> {
   const flags: ScheduleFlag[] = [];
 
   const [weekStart, weekEnd] = weekBounds(now);
   const weekSessions = await db.sessions.where("date").between(weekStart, weekEnd, true, true).toArray();
-  const footballCount = weekSessions.filter((s) => s.routineKey === "football").length;
+  const footballCount = weekSessions.filter((s) => FOOTBALL_ROUTINE_KEYS.includes(s.routineKey)).length;
   if (footballCount >= 2) {
     flags.push({
       id: "two-football",

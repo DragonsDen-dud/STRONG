@@ -32,6 +32,8 @@ export interface Routine {
   exerciseIds: number[];
   /** sub-choices shown before starting (e.g. Pool Protocol A/B, Warm-up Shoulder/Legs) */
   variants?: { key: string; nameEn: string; nameRu: string; exerciseIds: number[] }[];
+  /** when true, variants are combinable focus tags (checkboxes, merged) rather than mutually exclusive alternatives */
+  multiSelect?: boolean;
 }
 
 export interface Session {

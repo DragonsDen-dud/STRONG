@@ -6,12 +6,15 @@ import App from "./App";
 import { seedDatabase } from "./db/seed";
 import { ensureMesocycle, ensureHamstringProtocol } from "./db";
 import { backfillExerciseMetadata } from "./lib/exerciseMeta";
+import { migrateFootballSplit, migrateFocusVariants } from "./lib/migrations";
 import "./index.css";
 
 registerSW({ immediate: true });
 
 seedDatabase()
   .then(() => backfillExerciseMetadata())
+  .then(() => migrateFootballSplit())
+  .then(() => migrateFocusVariants())
   .catch((err) => console.error("Failed to seed database", err));
 ensureMesocycle().catch((err) => console.error("Failed to init mesocycle", err));
 ensureHamstringProtocol().catch((err) => console.error("Failed to init hamstring protocol", err));

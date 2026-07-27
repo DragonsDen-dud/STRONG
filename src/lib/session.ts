@@ -7,20 +7,25 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-export async function createSessionFromRoutine(
-  routine: Routine,
-  variant?: { key: string; nameEn: string; exerciseIds: number[] }
-): Promise<number> {
+export interface RoutineSelection {
+  /** exercises to include — the union already merged/deduped by the caller for multi-select focus variants */
+  exerciseIds: number[];
+  /** e.g. "Shoulders priority" or "Shoulders priority + Chest priority" for a combined multi-select pick */
+  variantLabel?: string;
+  variantKey?: string;
+}
+
+export async function createSessionFromRoutine(routine: Routine, selection?: RoutineSelection): Promise<number> {
   const date = todayIso();
-  const exerciseIds = variant?.exerciseIds ?? routine.exerciseIds;
-  const routineLabel = variant ? `${routine.nameEn} — ${variant.nameEn}` : routine.nameEn;
+  const exerciseIds = selection?.exerciseIds ?? routine.exerciseIds;
+  const routineLabel = selection?.variantLabel ? `${routine.nameEn} — ${selection.variantLabel}` : routine.nameEn;
 
   const sessionId = await db.transaction("rw", db.sessions, db.sets, db.exercises, async () => {
     const id = await db.sessions.add({
       date,
       routineKey: routine.key,
       routineLabel,
-      variantKey: variant?.key,
+      variantKey: selection?.variantKey,
       startedAt: new Date().toISOString(),
     });
 

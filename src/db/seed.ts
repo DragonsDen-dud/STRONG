@@ -522,11 +522,19 @@ export async function seedDatabase(): Promise<void> {
         ],
       },
       {
-        key: "football",
-        nameEn: "Football",
-        nameRu: "Футбол",
+        key: "football-pickup",
+        nameEn: "Football — Pickup",
+        nameRu: "Футбол — пикап",
         emoji: "⚽",
         color: "bg-green-600",
+        exerciseIds: g("football"),
+      },
+      {
+        key: "football-match",
+        nameEn: "Football — Match",
+        nameRu: "Футбол — матч",
+        emoji: "⚽",
+        color: "bg-green-700",
         exerciseIds: g("football"),
       },
       {
