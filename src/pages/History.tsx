@@ -90,22 +90,17 @@ export default function History() {
           </div>
           {sessions?.length === 0 && <p className="text-sm text-slate-500">No sessions yet — start one from Home.</p>}
           {sessions?.map((s) => (
-            <div key={s.id} className="flex items-center gap-1 rounded-xl bg-slate-900 pr-1 active:bg-slate-800">
-              <Link to={`/session/${s.id}`} className="flex flex-1 items-center justify-between px-4 py-3">
-                <div>
-                  <div className="font-medium">{s.routineLabel}</div>
-                  <div className="text-xs text-slate-500">{s.date}</div>
-                </div>
-                {!s.finishedAt && <span className="text-xs font-semibold text-amber-400">in progress</span>}
-              </Link>
-              <button
-                onClick={() => setActionsFor(s)}
-                className="flex h-11 w-11 shrink-0 items-center justify-center text-lg text-slate-400"
-                aria-label={`More actions for ${s.routineLabel} on ${s.date}`}
-              >
-                ⋯
-              </button>
-            </div>
+            <button
+              key={s.id}
+              onClick={() => setActionsFor(s)}
+              className="flex w-full items-center justify-between rounded-xl bg-slate-900 px-4 py-3 text-left active:bg-slate-800"
+            >
+              <div>
+                <div className="font-medium">{s.routineLabel}</div>
+                <div className="text-xs text-slate-500">{s.date}</div>
+              </div>
+              {!s.finishedAt && <span className="text-xs font-semibold text-amber-400">in progress</span>}
+            </button>
           ))}
         </div>
       )}

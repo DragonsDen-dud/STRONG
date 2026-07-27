@@ -48,16 +48,25 @@ export default function ExerciseProgress() {
   const unit = exercise.category === "strength" ? "kg" : exercise.category === "cardio" ? "min" : "";
   const bestWeight = chartPoints.length > 0 ? Math.max(...chartPoints.map((p) => p.value)) : null;
   const hasGoal = exercise.category === "strength" && typeof exercise.targetWeightKg === "number";
+  // Pull-ups/dips-style exercises log "Added weight" rather than total weight — bodyweight-only
+  // (0 added) is a meaningful, intentional goal for these, not just an empty/invalid value.
+  const isAddedWeightExercise = exercise.fieldLabels[0] === "Added weight (kg)";
+  const isBodyweightOnlyGoal = hasGoal && exercise.targetWeightKg === 0;
 
   function startEditGoal() {
-    setGoalInput(typeof exercise!.targetWeightKg === "number" ? String(exercise!.targetWeightKg) : "");
+    setGoalInput(typeof exercise!.targetWeightKg === "number" && exercise!.targetWeightKg > 0 ? String(exercise!.targetWeightKg) : "");
     setEditingGoal(true);
   }
 
   async function saveGoal() {
     const value = parseFloat(goalInput);
-    if (!Number.isFinite(value) || value <= 0) return;
+    if (!Number.isFinite(value) || value < 0) return;
     await db.exercises.update(id, { targetWeightKg: value });
+    setEditingGoal(false);
+  }
+
+  async function saveBodyweightOnlyGoal() {
+    await db.exercises.update(id, { targetWeightKg: 0 });
     setEditingGoal(false);
   }
 
@@ -78,8 +87,22 @@ export default function ExerciseProgress() {
         <div className="mb-4 rounded-2xl bg-slate-900 p-4">
           {editingGoal ? (
             <div className="flex flex-col gap-2">
+              {isAddedWeightExercise && (
+                <div className="mb-1 flex gap-1.5">
+                  <button
+                    onClick={saveBodyweightOnlyGoal}
+                    aria-pressed={isBodyweightOnlyGoal}
+                    className={`min-h-[44px] flex-1 rounded-xl text-sm font-semibold ${
+                      isBodyweightOnlyGoal ? "bg-accent text-white" : "bg-slate-800 text-slate-300"
+                    }`}
+                  >
+                    Bodyweight only
+                  </button>
+                  <span className="flex items-center text-xs text-slate-500">or ↓</span>
+                </div>
+              )}
               <label htmlFor="goal-input" className="text-sm font-semibold text-slate-300">
-                Goal weight (kg)
+                {isAddedWeightExercise ? "Added weight goal (kg)" : "Goal weight (kg)"}
               </label>
               <input
                 id="goal-input"
@@ -118,16 +141,20 @@ export default function ExerciseProgress() {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">🎯 Goal</p>
-                <p className="text-lg font-bold">
-                  {exercise.targetWeightKg}kg
-                  {bestWeight !== null && (
-                    <span className="ml-2 text-sm font-normal text-slate-400">
-                      {bestWeight >= exercise.targetWeightKg!
-                        ? "— reached! 🎉"
-                        : `— ${(exercise.targetWeightKg! - bestWeight).toFixed(1)}kg to go`}
-                    </span>
-                  )}
-                </p>
+                {isBodyweightOnlyGoal ? (
+                  <p className="text-lg font-bold">Bodyweight only</p>
+                ) : (
+                  <p className="text-lg font-bold">
+                    {exercise.targetWeightKg}kg
+                    {bestWeight !== null && (
+                      <span className="ml-2 text-sm font-normal text-slate-400">
+                        {bestWeight >= exercise.targetWeightKg!
+                          ? "— reached! 🎉"
+                          : `— ${(exercise.targetWeightKg! - bestWeight).toFixed(1)}kg to go`}
+                      </span>
+                    )}
+                  </p>
+                )}
               </div>
               <button
                 onClick={startEditGoal}
