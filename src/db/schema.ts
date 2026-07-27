@@ -44,6 +44,8 @@ export interface Exercise {
   shoulderCaution?: boolean;
   /** true = imported but not attached to any routine/variant by default; browsable in the Master Exercise Gallery, addable via Tier D/C pickers */
   inGallery?: boolean;
+  /** freeform hashtag-style tags (no leading #, e.g. "yoga", "pullup", "hamstring") — inferred at startup, filterable in the Master Gallery search */
+  hashtags?: string[];
 }
 
 export interface Routine {

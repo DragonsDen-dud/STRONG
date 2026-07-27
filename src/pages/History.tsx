@@ -10,6 +10,8 @@ import { useSessionStore } from "../store/sessionStore";
 import AdherenceHeatmap from "../components/AdherenceHeatmap";
 import WeekStreakStrip from "../components/WeekStreakStrip";
 import SessionActionsSheet from "../components/SessionActionsSheet";
+import AddToCollectionSheet from "../components/AddToCollectionSheet";
+import type { Exercise } from "../db/schema";
 
 export default function History() {
   const navigate = useNavigate();
@@ -17,6 +19,8 @@ export default function History() {
   const [search, setSearch] = useState("");
   const [muscleFilter, setMuscleFilter] = useState<string>("all");
   const [actionsFor, setActionsFor] = useState<Session | null>(null);
+  const [collectionExercise, setCollectionExercise] = useState<Exercise | null>(null);
+  const [collectionToast, setCollectionToast] = useState(false);
 
   const storeSession = useSessionStore((s) => s.session);
   const hasActiveSession = useSessionStore((s) => s.sessionStatus === "active");
@@ -62,8 +66,10 @@ export default function History() {
   const filteredExercises = (exercises ?? []).filter((e) => {
     if (muscleFilter !== "all" && e.muscleGroup !== muscleFilter) return false;
     if (search.trim() === "") return true;
-    const q = search.trim().toLowerCase();
-    return e.nameEn.toLowerCase().includes(q) || e.nameRu.toLowerCase().includes(q);
+    const q = search.trim().toLowerCase().replace(/^#/, "");
+    const matchesName = e.nameEn.toLowerCase().includes(q) || e.nameRu.toLowerCase().includes(q);
+    const matchesTag = (e.hashtags ?? []).some((t) => t.toLowerCase().includes(q));
+    return matchesName || matchesTag;
   });
 
   const galleryExercises = filteredExercises;
@@ -187,30 +193,44 @@ export default function History() {
           {galleryExercises.map((e) => {
             const tags = tagsForExercise(routines ?? [], e.id!);
             return (
-              <Link
-                key={e.id}
-                to={`/history/${e.id}`}
-                className="flex items-center justify-between rounded-xl bg-slate-900 px-4 py-3 active:bg-slate-800"
-              >
-                <div>
-                  <div className="font-medium">{e.nameEn}</div>
-                  <div className="text-xs text-slate-500">
-                    {e.nameRu} · {e.muscleGroup}
-                  </div>
-                  {tags.length > 0 ? (
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {tags.map((tag) => (
-                        <span key={tag} className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400">
-                          {tag}
-                        </span>
-                      ))}
+              <div key={e.id} className="flex items-center gap-1 rounded-xl bg-slate-900 pr-1">
+                <Link to={`/history/${e.id}`} className="flex flex-1 items-center justify-between px-4 py-3">
+                  <div>
+                    <div className="font-medium">{e.nameEn}</div>
+                    <div className="text-xs text-slate-500">
+                      {e.nameRu} · {e.muscleGroup}
                     </div>
-                  ) : (
-                    <p className="mt-1 text-[10px] italic text-slate-600">Not in any default workout</p>
-                  )}
-                </div>
-                <span className="shrink-0 text-slate-600">›</span>
-              </Link>
+                    {tags.length > 0 ? (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {tags.map((tag) => (
+                          <span key={tag} className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400">
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-1 text-[10px] italic text-slate-600">Not in any default workout</p>
+                    )}
+                    {(e.hashtags?.length ?? 0) > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {e.hashtags!.map((tag) => (
+                          <span key={tag} className="text-[10px] text-accent-light">
+                            #{tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <span className="shrink-0 text-slate-600">›</span>
+                </Link>
+                <button
+                  onClick={() => setCollectionExercise(e)}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center text-lg text-slate-400"
+                  aria-label={`Add ${e.nameEn} to a collection`}
+                >
+                  +
+                </button>
+              </div>
             );
           })}
         </div>
@@ -227,6 +247,22 @@ export default function History() {
           onDelete={handleDelete}
           onCancel={() => setActionsFor(null)}
         />
+      )}
+      {collectionExercise && (
+        <AddToCollectionSheet
+          exercise={collectionExercise}
+          onDone={() => {
+            setCollectionExercise(null);
+            setCollectionToast(true);
+            setTimeout(() => setCollectionToast(false), 2000);
+          }}
+          onCancel={() => setCollectionExercise(null)}
+        />
+      )}
+      {collectionToast && (
+        <div className="fixed inset-x-0 bottom-24 z-50 mx-auto w-fit rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-lg">
+          Added to collection ✓
+        </div>
       )}
     </div>
   );
