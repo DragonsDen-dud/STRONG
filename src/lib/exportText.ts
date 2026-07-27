@@ -1,6 +1,7 @@
 import { db, ensureMesocycle } from "../db";
 import { effectivePhase, PHASE_LABELS } from "./mesocycle";
 import { computeWeeklyVolume } from "./volume";
+import { effectiveDurationMin } from "./sessionDuration";
 
 /** Compact, token-light, human-readable summary of the last N days for pasting into Claude. */
 export async function buildClaudeExportText(days = 14): Promise<string> {
@@ -50,7 +51,8 @@ export async function buildClaudeExportText(days = 14): Promise<string> {
       .toArray();
     if (sets.length === 0) continue;
 
-    lines.push(`## ${session.date} — ${session.routineLabel}`);
+    const durationMin = effectiveDurationMin(session);
+    lines.push(`## ${session.date} — ${session.routineLabel}${durationMin != null ? ` (${durationMin} min)` : ""}`);
 
     const byExercise = new Map<number, typeof sets>();
     for (const s of sets) {

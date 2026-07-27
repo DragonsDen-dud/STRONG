@@ -69,6 +69,8 @@ export interface Session {
   startedAt: string; // ISO datetime
   finishedAt?: string;
   notes?: string;
+  /** explicit duration override in minutes, editable after the session is finished; when set, takes precedence over the raw startedAt/finishedAt-derived duration everywhere it's displayed. The raw timestamps are kept as-is for reference. */
+  durationOverrideMin?: number | null;
 }
 
 export interface SetEntry {

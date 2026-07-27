@@ -4,6 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db";
 import type { Session } from "../db/schema";
 import { discardSession, restartSessionFromHistory, resumeSession } from "../lib/session";
+import { effectiveDurationMin } from "../lib/sessionDuration";
 import { useSessionStore } from "../store/sessionStore";
 import AdherenceHeatmap from "../components/AdherenceHeatmap";
 import SessionActionsSheet from "../components/SessionActionsSheet";
@@ -106,7 +107,10 @@ export default function History() {
             >
               <div>
                 <div className="font-medium">{s.routineLabel}</div>
-                <div className="text-xs text-slate-500">{s.date}</div>
+                <div className="text-xs text-slate-500">
+                  {s.date}
+                  {effectiveDurationMin(s) != null && ` · ${effectiveDurationMin(s)} min`}
+                </div>
               </div>
               {!s.finishedAt && <span className="text-xs font-semibold text-amber-400">in progress</span>}
             </button>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db";
-import type { Exercise, SetEntry, SetOutcome } from "../db/schema";
+import type { Exercise, SetEntry, SetOutcome, Session } from "../db/schema";
 import { getPreviousSets } from "../lib/progression";
 import {
   addSetRow,
@@ -16,6 +16,7 @@ import {
 import { isHamstringExercise, flagPainOnSet } from "../lib/hamstringProtocol";
 import { checkForPR } from "../lib/pr";
 import { computeSessionCompletion } from "../lib/completion";
+import { effectiveDurationMin, rawDurationMin } from "../lib/sessionDuration";
 import { useSessionStore } from "../store/sessionStore";
 import { useElapsedSeconds, formatDuration } from "../lib/useElapsed";
 import { requestNotificationPermission } from "../lib/notifications";
@@ -26,6 +27,70 @@ import ExerciseSwapPicker from "../components/ExerciseSwapPicker";
 import AddExercisePicker from "../components/AddExercisePicker";
 import AddExerciseScopePrompt from "../components/AddExerciseScopePrompt";
 import SetOutcomePrompt from "../components/SetOutcomePrompt";
+
+function SessionDurationEditor({ session }: { session: Session }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const effective = effectiveDurationMin(session);
+  const raw = rawDurationMin(session);
+  const isOverridden = typeof session.durationOverrideMin === "number";
+
+  async function save() {
+    const n = parseInt(draft, 10);
+    if (Number.isFinite(n) && n >= 0) {
+      await db.sessions.update(session.id!, { durationOverrideMin: n });
+    }
+    setEditing(false);
+  }
+
+  async function resetToTimer() {
+    await db.sessions.update(session.id!, { durationOverrideMin: null });
+    setEditing(false);
+  }
+
+  if (editing) {
+    return (
+      <div className="mt-1 flex items-center gap-2">
+        <input
+          type="number"
+          inputMode="numeric"
+          autoFocus
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onFocus={(e) => e.currentTarget.select()}
+          aria-label="Session duration in minutes"
+          className="h-8 w-20 rounded bg-slate-800 px-2 text-sm text-white"
+        />
+        <span className="text-xs text-slate-500">min</span>
+        <button onClick={save} className="-m-2 p-2 text-xs font-semibold text-accent-light">
+          Save
+        </button>
+        {isOverridden && (
+          <button onClick={resetToTimer} className="-m-2 p-2 text-xs text-slate-400">
+            Reset to timer
+          </button>
+        )}
+        <button onClick={() => setEditing(false)} className="-m-2 p-2 text-xs text-slate-400">
+          Cancel
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      onClick={() => {
+        setDraft(effective != null ? String(effective) : "");
+        setEditing(true);
+      }}
+      className="-m-1 mt-0.5 flex items-center gap-1 p-1 text-xs text-slate-400 underline decoration-dotted"
+      aria-label="Edit session duration"
+    >
+      {effective != null ? `${effective} min` : "duration —"}
+      {isOverridden && raw != null && <span className="no-underline text-slate-600"> (edited, timer said {raw} min)</span>}
+    </button>
+  );
+}
 
 export default function ActiveSession() {
   const { sessionId } = useParams();
@@ -181,7 +246,10 @@ export default function ActiveSession() {
           {isLiveSession && !session.finishedAt ? (
             <p className="text-3xl font-extrabold leading-tight tabular-nums text-accent-light">{formatDuration(elapsedSeconds)}</p>
           ) : (
-            <p className="text-xs text-slate-400">{session.date}</p>
+            <>
+              <p className="text-xs text-slate-400">{session.date}</p>
+              {session.finishedAt && <SessionDurationEditor session={session} />}
+            </>
           )}
         </div>
         {!session.finishedAt && (
