@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db";
@@ -9,6 +9,8 @@ export default function ExerciseProgress() {
   const id = Number(exerciseId);
 
   const exercise = useLiveQuery(() => db.exercises.get(id), [id]);
+  const [editingGoal, setEditingGoal] = useState(false);
+  const [goalInput, setGoalInput] = useState("");
   const sets = useLiveQuery(
     () =>
       db.sets
@@ -44,6 +46,25 @@ export default function ExerciseProgress() {
   if (!exercise) return <div className="p-6 text-center text-slate-400">Loading…</div>;
 
   const unit = exercise.category === "strength" ? "kg" : exercise.category === "cardio" ? "min" : "";
+  const bestWeight = chartPoints.length > 0 ? Math.max(...chartPoints.map((p) => p.value)) : null;
+  const hasGoal = exercise.category === "strength" && typeof exercise.targetWeightKg === "number";
+
+  function startEditGoal() {
+    setGoalInput(typeof exercise!.targetWeightKg === "number" ? String(exercise!.targetWeightKg) : "");
+    setEditingGoal(true);
+  }
+
+  async function saveGoal() {
+    const value = parseFloat(goalInput);
+    if (!Number.isFinite(value) || value <= 0) return;
+    await db.exercises.update(id, { targetWeightKg: value });
+    setEditingGoal(false);
+  }
+
+  async function clearGoal() {
+    await db.exercises.update(id, { targetWeightKg: null });
+    setEditingGoal(false);
+  }
 
   return (
     <div className="mx-auto max-w-md px-4 pt-6">
@@ -52,6 +73,80 @@ export default function ExerciseProgress() {
       </Link>
       <h1 className="text-xl font-bold">{exercise.nameEn}</h1>
       <p className="mb-4 text-sm text-slate-500">{exercise.nameRu}</p>
+
+      {exercise.category === "strength" && (
+        <div className="mb-4 rounded-2xl bg-slate-900 p-4">
+          {editingGoal ? (
+            <div className="flex flex-col gap-2">
+              <label htmlFor="goal-input" className="text-sm font-semibold text-slate-300">
+                Goal weight (kg)
+              </label>
+              <input
+                id="goal-input"
+                type="number"
+                inputMode="decimal"
+                step="0.5"
+                value={goalInput}
+                onChange={(e) => setGoalInput(e.target.value)}
+                placeholder="e.g. 60"
+                className="h-11 w-full rounded-xl bg-slate-800 px-3 text-sm text-white placeholder:text-slate-500"
+              />
+              <div className="flex gap-2">
+                <button
+                  onClick={saveGoal}
+                  className="min-h-[44px] flex-1 rounded-xl bg-accent text-sm font-semibold text-white active:bg-accent-light"
+                >
+                  Save
+                </button>
+                {hasGoal && (
+                  <button
+                    onClick={clearGoal}
+                    className="min-h-[44px] rounded-xl bg-slate-800 px-4 text-sm text-slate-300 active:bg-slate-700"
+                  >
+                    Clear
+                  </button>
+                )}
+                <button
+                  onClick={() => setEditingGoal(false)}
+                  className="min-h-[44px] rounded-xl px-4 text-sm text-slate-400"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : hasGoal ? (
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">🎯 Goal</p>
+                <p className="text-lg font-bold">
+                  {exercise.targetWeightKg}kg
+                  {bestWeight !== null && (
+                    <span className="ml-2 text-sm font-normal text-slate-400">
+                      {bestWeight >= exercise.targetWeightKg!
+                        ? "— reached! 🎉"
+                        : `— ${(exercise.targetWeightKg! - bestWeight).toFixed(1)}kg to go`}
+                    </span>
+                  )}
+                </p>
+              </div>
+              <button
+                onClick={startEditGoal}
+                className="-m-2 shrink-0 p-2 text-xs font-medium text-accent-light"
+                aria-label="Edit goal weight"
+              >
+                Edit
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={startEditGoal}
+              className="min-h-[44px] w-full rounded-xl border border-dashed border-slate-700 text-sm text-slate-400 active:bg-slate-800"
+            >
+              + Set a goal weight
+            </button>
+          )}
+        </div>
+      )}
 
       {chartPoints.length > 0 ? (
         <div className="mb-6 rounded-2xl bg-slate-900 p-4">

@@ -146,7 +146,7 @@ export default function ActiveSession() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 pt-6">
+    <div className="mx-auto max-w-md px-4 pt-6 pb-48">
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold">{session.routineLabel}</h1>
@@ -189,6 +189,9 @@ export default function ActiveSession() {
                   <h2 className="text-base font-semibold">{exercise.nameEn}</h2>
                   <p className="text-xs text-slate-500">{exercise.nameRu}</p>
                   {exercise.notes && <p className="mt-0.5 text-xs italic text-slate-500">{exercise.notes}</p>}
+                  {typeof exercise.targetWeightKg === "number" && (
+                    <p className="mt-0.5 text-xs font-medium text-amber-400">🎯 Goal: {exercise.targetWeightKg}kg</p>
+                  )}
                 </div>
                 {!session.finishedAt && (
                   <button

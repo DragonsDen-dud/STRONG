@@ -20,6 +20,8 @@ export interface Exercise {
   movementPattern?: string;
   /** compound (multi-joint) vs isolation — drives the rest-timer rationale caption */
   isCompound?: boolean;
+  /** user-set weight goal in kg for strength exercises; null means explicitly cleared, undefined means never set */
+  targetWeightKg?: number | null;
 }
 
 export interface Routine {
