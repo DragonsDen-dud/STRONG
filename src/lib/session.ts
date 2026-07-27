@@ -15,17 +15,20 @@ export interface RoutineSelection {
   variantKey?: string;
 }
 
-export async function createSessionFromRoutine(routine: Routine, selection?: RoutineSelection): Promise<number> {
+async function createSessionWithExercises(
+  routineKey: string,
+  routineLabel: string,
+  exerciseIds: number[],
+  variantKey?: string
+): Promise<number> {
   const date = todayIso();
-  const exerciseIds = selection?.exerciseIds ?? routine.exerciseIds;
-  const routineLabel = selection?.variantLabel ? `${routine.nameEn} — ${selection.variantLabel}` : routine.nameEn;
 
   const sessionId = await db.transaction("rw", db.sessions, db.sets, db.exercises, async () => {
     const id = await db.sessions.add({
       date,
-      routineKey: routine.key,
+      routineKey,
       routineLabel,
-      variantKey: selection?.variantKey,
+      variantKey,
       startedAt: new Date().toISOString(),
     });
 
@@ -52,6 +55,17 @@ export async function createSessionFromRoutine(routine: Routine, selection?: Rou
 
   useSessionStore.getState().startSession(sessionId, routineLabel);
   return sessionId;
+}
+
+export async function createSessionFromRoutine(routine: Routine, selection?: RoutineSelection): Promise<number> {
+  const exerciseIds = selection?.exerciseIds ?? routine.exerciseIds;
+  const routineLabel = selection?.variantLabel ? `${routine.nameEn} — ${selection.variantLabel}` : routine.nameEn;
+  return createSessionWithExercises(routine.key, routineLabel, exerciseIds, selection?.variantKey);
+}
+
+/** Ad-hoc "+ Custom Workout" session — not tied to a persisted Routine unless the caller also saved a template. */
+export async function createCustomSession(exerciseIds: number[], label: string): Promise<number> {
+  return createSessionWithExercises("custom", label.trim() || "Custom Workout", exerciseIds);
 }
 
 export async function addSetRow(sessionId: number, exercise: Exercise): Promise<number> {

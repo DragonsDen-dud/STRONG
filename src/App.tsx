@@ -4,6 +4,7 @@ import WorkoutMiniBar from "./components/WorkoutMiniBar";
 import RestTimerWatcher from "./components/RestTimerWatcher";
 import Home from "./pages/Home";
 import CategoryScreen from "./pages/CategoryScreen";
+import CustomWorkoutBuilder from "./pages/CustomWorkoutBuilder";
 import ActiveSession from "./pages/ActiveSession";
 import History from "./pages/History";
 import ExerciseProgress from "./pages/ExerciseProgress";
@@ -23,6 +24,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/category/:routineKey" element={<CategoryScreen />} />
+        <Route path="/custom-workout" element={<CustomWorkoutBuilder />} />
         <Route path="/session/:sessionId" element={<ActiveSession />} />
         <Route path="/history" element={<History />} />
         <Route path="/history/:exerciseId" element={<ExerciseProgress />} />

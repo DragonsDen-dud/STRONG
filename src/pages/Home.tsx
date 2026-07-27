@@ -73,6 +73,13 @@ export default function Home() {
           </div>
         ))}
       </div>
+
+      <button
+        onClick={() => navigate("/custom-workout")}
+        className="mt-3 min-h-[52px] w-full rounded-2xl border border-dashed border-slate-700 text-sm font-semibold text-slate-300 active:bg-slate-900"
+      >
+        + Custom Workout
+      </button>
     </div>
   );
 }
