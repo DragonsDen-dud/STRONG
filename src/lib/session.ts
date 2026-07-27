@@ -113,6 +113,63 @@ export async function swapExercise(sessionId: number, oldExerciseId: number, new
   await db.sets.where({ sessionId, exerciseId: oldExerciseId }).modify({ exerciseId: newExerciseId });
 }
 
+/** Adds a brand-new exercise to an already-running session, appended after all existing exercises. */
+export async function addExerciseToSession(sessionId: number, exercise: Exercise): Promise<void> {
+  const session = await db.sessions.get(sessionId);
+  if (!session) throw new Error("Session not found");
+
+  const allSets = await db.sets.where("sessionId").equals(sessionId).toArray();
+  const maxOrder = allSets.length > 0 ? Math.max(...allSets.map((s) => s.order)) : -1;
+  const previous = await getPreviousSets(exercise.id!, session.date);
+  const suggestion = suggestNextSet(exercise, previous, 0);
+
+  await db.sets.add({
+    sessionId,
+    exerciseId: exercise.id!,
+    date: session.date,
+    order: maxOrder + 1,
+    setIndex: 1,
+    primary: suggestion.primary,
+    secondary: suggestion.secondary,
+    tertiary: suggestion.tertiary,
+    completed: false,
+  });
+}
+
+/** Whether this session is backed by a persisted Routine — ad-hoc custom sessions with no saved template have nothing to "add permanently" to. */
+export async function canAddPermanently(sessionId: number): Promise<boolean> {
+  const session = await db.sessions.get(sessionId);
+  if (!session) return false;
+  const routine = await db.routines.where("key").equals(session.routineKey).first();
+  return !!routine;
+}
+
+/**
+ * Appends the exercise to the routine's (and, if this session used a focus variant, each
+ * selected variant's) exerciseIds so it shows up in every future session of this type too.
+ */
+export async function addExercisePermanently(sessionId: number, exerciseId: number): Promise<void> {
+  const session = await db.sessions.get(sessionId);
+  if (!session) return;
+  const routine = await db.routines.where("key").equals(session.routineKey).first();
+  if (!routine) return;
+
+  if (session.variantKey && routine.variants?.length) {
+    const selectedKeys = session.variantKey.split("+");
+    const updatedVariants = routine.variants.map((v) =>
+      selectedKeys.includes(v.key) && !v.exerciseIds.includes(exerciseId)
+        ? { ...v, exerciseIds: [...v.exerciseIds, exerciseId] }
+        : v
+    );
+    const newRoutineExerciseIds = routine.exerciseIds.includes(exerciseId)
+      ? routine.exerciseIds
+      : [...routine.exerciseIds, exerciseId];
+    await db.routines.update(routine.id!, { variants: updatedVariants, exerciseIds: newRoutineExerciseIds });
+  } else if (!routine.exerciseIds.includes(exerciseId)) {
+    await db.routines.update(routine.id!, { exerciseIds: [...routine.exerciseIds, exerciseId] });
+  }
+}
+
 /** Latest finished session per routineKey, for deciding whether a "repeat last" shortcut applies. */
 export async function getLastFinishedSessionsByRoutine(): Promise<Record<string, { id: number; date: string }>> {
   const sessions = await db.sessions.filter((s) => Boolean(s.finishedAt)).toArray();

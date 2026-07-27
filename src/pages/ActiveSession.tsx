@@ -4,7 +4,15 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db";
 import type { Exercise, SetEntry } from "../db/schema";
 import { getPreviousSets } from "../lib/progression";
-import { addSetRow, finishSession, discardSession, swapExercise } from "../lib/session";
+import {
+  addSetRow,
+  finishSession,
+  discardSession,
+  swapExercise,
+  addExerciseToSession,
+  addExercisePermanently,
+  canAddPermanently,
+} from "../lib/session";
 import { isHamstringExercise, flagPainOnSet } from "../lib/hamstringProtocol";
 import { checkForPR } from "../lib/pr";
 import { useSessionStore } from "../store/sessionStore";
@@ -14,6 +22,8 @@ import SetRow from "../components/SetRow";
 import RestTimer from "../components/RestTimer";
 import PRToast from "../components/PRToast";
 import ExerciseSwapPicker from "../components/ExerciseSwapPicker";
+import AddExercisePicker from "../components/AddExercisePicker";
+import AddExerciseScopePrompt from "../components/AddExerciseScopePrompt";
 
 export default function ActiveSession() {
   const { sessionId } = useParams();
@@ -31,7 +41,10 @@ export default function ActiveSession() {
   const [previousByExercise, setPreviousByExercise] = useState<Record<number, SetEntry[]>>({});
   const [prToast, setPrToast] = useState<{ key: number; message: string } | null>(null);
   const [swapping, setSwapping] = useState<Exercise | null>(null);
+  const [addingExercise, setAddingExercise] = useState(false);
+  const [scopePromptFor, setScopePromptFor] = useState<Exercise | null>(null);
   const startRest = useSessionStore((s) => s.startRest);
+  const canPermanent = useLiveQuery(() => canAddPermanently(id), [id]);
 
   const exerciseById = useMemo(() => {
     const map = new Map<number, Exercise>();
@@ -108,6 +121,28 @@ export default function ActiveSession() {
     if (!swapping) return;
     await swapExercise(id, swapping.id!, newExercise.id!);
     setSwapping(null);
+  }
+
+  function handleAddExercisePick(exercise: Exercise) {
+    setAddingExercise(false);
+    if (canPermanent) {
+      setScopePromptFor(exercise);
+    } else {
+      addExerciseToSession(id, exercise);
+    }
+  }
+
+  async function handleAddPermanent() {
+    if (!scopePromptFor) return;
+    await addExercisePermanently(id, scopePromptFor.id!);
+    await addExerciseToSession(id, scopePromptFor);
+    setScopePromptFor(null);
+  }
+
+  async function handleAddSessionOnly() {
+    if (!scopePromptFor) return;
+    await addExerciseToSession(id, scopePromptFor);
+    setScopePromptFor(null);
   }
 
   return (
@@ -192,6 +227,15 @@ export default function ActiveSession() {
         })}
       </div>
 
+      {!session.finishedAt && (
+        <button
+          onClick={() => setAddingExercise(true)}
+          className="mt-6 min-h-[52px] w-full rounded-2xl border border-dashed border-slate-700 text-sm font-semibold text-slate-300 active:bg-slate-900"
+        >
+          + Add Exercise
+        </button>
+      )}
+
       <RestTimer />
       {prToast && <PRToast key={prToast.key} message={prToast.message} onDone={() => setPrToast(null)} />}
       {swapping && (
@@ -200,6 +244,22 @@ export default function ActiveSession() {
           excludeExerciseIds={exerciseIds}
           onPick={handleSwapPick}
           onCancel={() => setSwapping(null)}
+        />
+      )}
+      {addingExercise && (
+        <AddExercisePicker
+          excludeExerciseIds={exerciseIds}
+          onPick={handleAddExercisePick}
+          onCancel={() => setAddingExercise(false)}
+        />
+      )}
+      {scopePromptFor && (
+        <AddExerciseScopePrompt
+          exercise={scopePromptFor}
+          routineLabel={session.routineLabel}
+          onPermanent={handleAddPermanent}
+          onSessionOnly={handleAddSessionOnly}
+          onCancel={() => setScopePromptFor(null)}
         />
       )}
     </div>
