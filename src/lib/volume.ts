@@ -36,16 +36,12 @@ function statusFor(sets: number, min: number, max: number): VolumeStatus {
   return "in-range";
 }
 
-/** Tallies completed strength working sets per muscle group over the last `days` days (default 7). */
-export async function computeWeeklyVolume(days = 7): Promise<VolumeResult[]> {
-  const since = new Date();
-  since.setDate(since.getDate() - (days - 1));
-  const sinceIso = since.toISOString().slice(0, 10);
-
+/** Shared by computeWeeklyVolume (rolling window from today) and computeVolumeForRange (an arbitrary week). */
+async function tallyVolumeForRange(sinceIso: string, untilIso: string): Promise<VolumeResult[]> {
   const [sets, exercises] = await Promise.all([
     db.sets
       .where("date")
-      .aboveOrEqual(sinceIso)
+      .between(sinceIso, untilIso, true, true)
       .and((s) => s.completed)
       .toArray(),
     db.exercises.toArray(),
@@ -65,4 +61,18 @@ export async function computeWeeklyVolume(days = 7): Promise<VolumeResult[]> {
     const sets = group.muscleGroups.reduce((sum, mg) => sum + (countByMuscleGroup.get(mg) ?? 0), 0);
     return { group, sets, status: statusFor(sets, group.min, group.max) };
   });
+}
+
+/** Tallies completed strength working sets per muscle group over the last `days` days (default 7), rolling from today. */
+export async function computeWeeklyVolume(days = 7): Promise<VolumeResult[]> {
+  const since = new Date();
+  since.setDate(since.getDate() - (days - 1));
+  const sinceIso = since.toISOString().slice(0, 10);
+  const todayIso = new Date().toISOString().slice(0, 10);
+  return tallyVolumeForRange(sinceIso, todayIso);
+}
+
+/** Same tally, but for a specific Monday-Sunday week (or any explicit date range) rather than a rolling window from today — used for past-week analysis in History. */
+export async function computeVolumeForRange(sinceIso: string, untilIso: string): Promise<VolumeResult[]> {
+  return tallyVolumeForRange(sinceIso, untilIso);
 }

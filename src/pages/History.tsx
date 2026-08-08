@@ -4,13 +4,14 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db";
 import type { Session } from "../db/schema";
 import { discardSession, restartSessionFromHistory, resumeSession } from "../lib/session";
-import { effectiveDurationMin } from "../lib/sessionDuration";
 import { tagsForExercise } from "../lib/exerciseTags";
 import { useSessionStore } from "../store/sessionStore";
 import AdherenceHeatmap from "../components/AdherenceHeatmap";
 import WeekStreakStrip from "../components/WeekStreakStrip";
+import WeekGroupCard from "../components/WeekGroupCard";
 import SessionActionsSheet from "../components/SessionActionsSheet";
 import AddToCollectionSheet from "../components/AddToCollectionSheet";
+import { groupSessionsByWeek } from "../lib/weekGrouping";
 import type { Exercise } from "../db/schema";
 
 export default function History() {
@@ -73,6 +74,7 @@ export default function History() {
   });
 
   const galleryExercises = filteredExercises;
+  const weekGroups = groupSessionsByWeek(sessions ?? []);
 
   return (
     <div className="mx-auto max-w-md px-4 pt-6">
@@ -110,22 +112,14 @@ export default function History() {
           <div className="mb-1">
             <AdherenceHeatmap />
           </div>
-          {sessions?.length === 0 && <p className="text-sm text-slate-500">No sessions yet — start one from Home.</p>}
-          {sessions?.map((s) => (
-            <button
-              key={s.id}
-              onClick={() => setActionsFor(s)}
-              className="flex w-full items-center justify-between rounded-xl bg-slate-900 px-4 py-3 text-left active:bg-slate-800"
-            >
-              <div>
-                <div className="font-medium">{s.routineLabel}</div>
-                <div className="text-xs text-slate-500">
-                  {s.date}
-                  {effectiveDurationMin(s) != null && ` · ${effectiveDurationMin(s)} min`}
-                </div>
-              </div>
-              {!s.finishedAt && <span className="text-xs font-semibold text-amber-400">in progress</span>}
-            </button>
+          {sessions?.length === 0 && (
+            <p className="text-sm text-slate-500">
+              No sessions yet — start one from Home, or use "Log a past workout" on any category/custom-workout screen to
+              backfill what you've already done.
+            </p>
+          )}
+          {weekGroups.map((group, i) => (
+            <WeekGroupCard key={group.weekStart} group={group} defaultExpanded={i < 2} onSelectSession={setActionsFor} />
           ))}
         </div>
       )}

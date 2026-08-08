@@ -23,13 +23,26 @@ export interface RoutineSelection {
   variantKey?: string;
 }
 
+export interface CreateSessionOptions {
+  /** ISO date to log the session on; defaults to today. Set for backfilling a past workout. */
+  date?: string;
+  /**
+   * Backfill mode: creates the session already finished (so it lands straight in the compact
+   * EditSessionView for data entry, not the live stepper flow) and never touches the live
+   * session store — a backfilled entry never competes with an actual in-progress workout.
+   */
+  backfill?: boolean;
+}
+
 async function createSessionWithExercises(
   routineKey: string,
   routineLabel: string,
   exerciseIds: number[],
-  variantKey?: string
+  variantKey?: string,
+  options?: CreateSessionOptions
 ): Promise<number> {
-  const date = todayIso();
+  const date = options?.date ?? todayIso();
+  const isBackfill = options?.backfill === true;
 
   const sessionId = await db.transaction("rw", db.sessions, db.sets, db.exercises, async () => {
     const id = await db.sessions.add({
@@ -38,6 +51,7 @@ async function createSessionWithExercises(
       routineLabel,
       variantKey,
       startedAt: new Date().toISOString(),
+      finishedAt: isBackfill ? new Date().toISOString() : undefined,
     });
 
     let order = 0;
@@ -62,19 +76,25 @@ async function createSessionWithExercises(
     return id;
   });
 
-  useSessionStore.getState().startSession(sessionId, routineLabel);
+  if (!isBackfill) {
+    useSessionStore.getState().startSession(sessionId, routineLabel);
+  }
   return sessionId;
 }
 
-export async function createSessionFromRoutine(routine: Routine, selection?: RoutineSelection): Promise<number> {
+export async function createSessionFromRoutine(
+  routine: Routine,
+  selection?: RoutineSelection,
+  options?: CreateSessionOptions
+): Promise<number> {
   const exerciseIds = selection?.exerciseIds ?? routine.exerciseIds;
   const routineLabel = selection?.variantLabel ? `${routine.nameEn} — ${selection.variantLabel}` : routine.nameEn;
-  return createSessionWithExercises(routine.key, routineLabel, exerciseIds, selection?.variantKey);
+  return createSessionWithExercises(routine.key, routineLabel, exerciseIds, selection?.variantKey, options);
 }
 
 /** Ad-hoc "+ Custom Workout" session — not tied to a persisted Routine unless the caller also saved a template. */
-export async function createCustomSession(exerciseIds: number[], label: string): Promise<number> {
-  return createSessionWithExercises("custom", label.trim() || "Custom Workout", exerciseIds);
+export async function createCustomSession(exerciseIds: number[], label: string, options?: CreateSessionOptions): Promise<number> {
+  return createSessionWithExercises("custom", label.trim() || "Custom Workout", exerciseIds, undefined, options);
 }
 
 export async function addSetRow(sessionId: number, exercise: Exercise): Promise<number> {

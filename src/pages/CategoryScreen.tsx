@@ -5,6 +5,12 @@ import { db } from "../db";
 import { createSessionFromRoutine } from "../lib/session";
 import { useSessionStore } from "../store/sessionStore";
 
+function daysAgoIso(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return d.toISOString().slice(0, 10);
+}
+
 export default function CategoryScreen() {
   const { routineKey } = useParams();
   const navigate = useNavigate();
@@ -12,6 +18,8 @@ export default function CategoryScreen() {
   const exercises = useLiveQuery(() => db.exercises.toArray(), []);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [starting, setStarting] = useState(false);
+  const [backfillMode, setBackfillMode] = useState(false);
+  const [backfillDate, setBackfillDate] = useState(() => daysAgoIso(1));
 
   const hasActiveSession = useSessionStore((s) => s.sessionStatus === "active");
 
@@ -26,7 +34,13 @@ export default function CategoryScreen() {
     ? Array.from(new Set(selectedVariants.flatMap((v) => v.exerciseIds)))
     : routine.exerciseIds;
 
-  const canStart = !hasActiveSession && !starting && (!hasVariants || selectedVariants.length > 0) && previewIds.length > 0;
+  // Backfilling a past date never competes with a live session — it's created already-finished.
+  const canStart =
+    (backfillMode || !hasActiveSession) &&
+    !starting &&
+    (!hasVariants || selectedVariants.length > 0) &&
+    previewIds.length > 0 &&
+    (!backfillMode || backfillDate.trim() !== "");
 
   function toggleVariant(key: string) {
     if (isMultiSelect) {
@@ -40,11 +54,15 @@ export default function CategoryScreen() {
     if (!canStart) return;
     setStarting(true);
     try {
-      const id = await createSessionFromRoutine(routine!, {
-        exerciseIds: previewIds,
-        variantLabel: selectedVariants.map((v) => v.nameEn).join(" + ") || undefined,
-        variantKey: selectedVariants.map((v) => v.key).join("+") || undefined,
-      });
+      const id = await createSessionFromRoutine(
+        routine!,
+        {
+          exerciseIds: previewIds,
+          variantLabel: selectedVariants.map((v) => v.nameEn).join(" + ") || undefined,
+          variantKey: selectedVariants.map((v) => v.key).join("+") || undefined,
+        },
+        backfillMode ? { date: backfillDate, backfill: true } : undefined
+      );
       navigate(`/session/${id}`);
     } finally {
       setStarting(false);
@@ -65,11 +83,41 @@ export default function CategoryScreen() {
         </div>
       </div>
 
-      {hasActiveSession && (
+      {hasActiveSession && !backfillMode && (
         <p className="mb-4 rounded-2xl bg-amber-950/60 px-4 py-3 text-sm text-amber-200 ring-1 ring-amber-800">
           A workout is already in progress — finish or discard it (use the bar at the bottom) before starting another.
         </p>
       )}
+
+      <div className="mb-5 rounded-2xl bg-slate-900 p-4">
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={backfillMode}
+            onChange={(e) => setBackfillMode(e.target.checked)}
+            className="h-5 w-5 accent-accent"
+          />
+          Log a past workout instead
+        </label>
+        {backfillMode && (
+          <div className="mt-3">
+            <label htmlFor="backfill-date" className="mb-1 block text-xs font-semibold text-slate-300">
+              Date it happened
+            </label>
+            <input
+              id="backfill-date"
+              type="date"
+              value={backfillDate}
+              max={daysAgoIso(0)}
+              onChange={(e) => setBackfillDate(e.target.value)}
+              className="h-11 w-full rounded-xl bg-slate-800 px-3 text-sm text-white"
+            />
+            <p className="mt-2 text-xs text-slate-500">
+              Creates a finished entry on that date, then opens the compact editor to fill in what you actually did.
+            </p>
+          </div>
+        )}
+      </div>
 
       {hasVariants && (
         <div className="mb-5">
@@ -129,7 +177,7 @@ export default function CategoryScreen() {
         disabled={!canStart}
         className="min-h-[52px] w-full rounded-2xl bg-accent text-base font-bold text-white active:bg-accent-light disabled:opacity-40"
       >
-        Start Workout
+        {backfillMode ? "Log Past Workout" : "Start Workout"}
       </button>
     </div>
   );

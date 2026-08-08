@@ -6,6 +6,12 @@ import { createCustomSession } from "../lib/session";
 import { saveCustomTemplate } from "../lib/customWorkout";
 import { useSessionStore } from "../store/sessionStore";
 
+function daysAgoIso(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return d.toISOString().slice(0, 10);
+}
+
 export default function CustomWorkoutBuilder() {
   const navigate = useNavigate();
   const exercises = useLiveQuery(() => db.exercises.toArray(), []);
@@ -16,6 +22,8 @@ export default function CustomWorkoutBuilder() {
   const [templateName, setTemplateName] = useState("");
   const [templateNameRu, setTemplateNameRu] = useState("");
   const [starting, setStarting] = useState(false);
+  const [backfillMode, setBackfillMode] = useState(false);
+  const [backfillDate, setBackfillDate] = useState(() => daysAgoIso(1));
 
   const hasActiveSession = useSessionStore((s) => s.sessionStatus === "active");
 
@@ -53,7 +61,12 @@ export default function CustomWorkoutBuilder() {
     });
   }
 
-  const canStart = !hasActiveSession && !starting && selected.length > 0 && (!saveAsTemplate || templateName.trim() !== "");
+  const canStart =
+    (backfillMode || !hasActiveSession) &&
+    !starting &&
+    selected.length > 0 &&
+    (!saveAsTemplate || templateName.trim() !== "") &&
+    (!backfillMode || backfillDate.trim() !== "");
 
   async function handleStart() {
     if (!canStart) return;
@@ -63,7 +76,7 @@ export default function CustomWorkoutBuilder() {
       if (saveAsTemplate) {
         await saveCustomTemplate(templateName.trim(), templateNameRu.trim() || templateName.trim(), selected);
       }
-      const id = await createCustomSession(selected, label);
+      const id = await createCustomSession(selected, label, backfillMode ? { date: backfillDate, backfill: true } : undefined);
       navigate(`/session/${id}`);
     } finally {
       setStarting(false);
@@ -78,11 +91,41 @@ export default function CustomWorkoutBuilder() {
       <h1 className="mb-1 text-xl font-bold">Custom Workout</h1>
       <p className="mb-4 text-sm text-slate-500">Pick any exercises, in any order</p>
 
-      {hasActiveSession && (
+      {hasActiveSession && !backfillMode && (
         <p className="mb-4 rounded-2xl bg-amber-950/60 px-4 py-3 text-sm text-amber-200 ring-1 ring-amber-800">
           A workout is already in progress — finish or discard it before starting another.
         </p>
       )}
+
+      <div className="mb-5 rounded-2xl bg-slate-900 p-4">
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={backfillMode}
+            onChange={(e) => setBackfillMode(e.target.checked)}
+            className="h-5 w-5 accent-accent"
+          />
+          Log a past workout instead
+        </label>
+        {backfillMode && (
+          <div className="mt-3">
+            <label htmlFor="backfill-date-custom" className="mb-1 block text-xs font-semibold text-slate-300">
+              Date it happened
+            </label>
+            <input
+              id="backfill-date-custom"
+              type="date"
+              value={backfillDate}
+              max={daysAgoIso(0)}
+              onChange={(e) => setBackfillDate(e.target.value)}
+              className="h-11 w-full rounded-xl bg-slate-800 px-3 text-sm text-white"
+            />
+            <p className="mt-2 text-xs text-slate-500">
+              Creates a finished entry on that date, then opens the compact editor to fill in what you actually did.
+            </p>
+          </div>
+        )}
+      </div>
 
       {selected.length > 0 && (
         <div className="mb-5">
@@ -211,7 +254,7 @@ export default function CustomWorkoutBuilder() {
         disabled={!canStart}
         className="min-h-[52px] w-full rounded-2xl bg-accent text-base font-bold text-white active:bg-accent-light disabled:opacity-40"
       >
-        Start Workout
+        {backfillMode ? "Log Past Workout" : "Start Workout"}
       </button>
     </div>
   );

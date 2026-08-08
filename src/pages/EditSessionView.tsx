@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db";
@@ -6,6 +6,35 @@ import type { Exercise, SetEntry } from "../db/schema";
 import { addSetRow, discardSession, updateSessionDate } from "../lib/session";
 import { computeSessionCompletion } from "../lib/completion";
 import { effectiveDurationMin, rawDurationMin } from "../lib/sessionDuration";
+
+/**
+ * Optimistic-local-state checkbox: reflects the tap immediately instead of waiting on the
+ * Dexie live-query round-trip, which otherwise has a real, visible ~50ms window where the
+ * checkbox reverts to its old value before the write is observed back — the same class of
+ * controlled-input staleness the Stepper's live-keystroke-sync fix addressed earlier.
+ */
+function DoneCheckbox({ setId, completed, setIndex }: { setId: number; completed: boolean; setIndex: number }) {
+  const [local, setLocal] = useState(completed);
+
+  // Resync from external changes (another device, set recreated), never fight the user's own in-flight tap.
+  useEffect(() => {
+    setLocal(completed);
+  }, [completed]);
+
+  return (
+    <input
+      type="checkbox"
+      checked={local}
+      onChange={(e) => {
+        const next = e.target.checked;
+        setLocal(next);
+        db.sets.update(setId, { completed: next });
+      }}
+      aria-label={`Mark set ${setIndex} ${local ? "incomplete" : "complete"}`}
+      className="h-5 w-5 accent-accent"
+    />
+  );
+}
 
 /**
  * Compact, overview-oriented surface for correcting a FINISHED session's record — a scannable
@@ -265,13 +294,7 @@ export default function EditSessionView({ id }: { id: number }) {
                           </td>
                         )}
                         <td className="px-1 py-1.5">
-                          <input
-                            type="checkbox"
-                            checked={set.completed}
-                            onChange={(e) => db.sets.update(set.id!, { completed: e.target.checked })}
-                            aria-label={`Mark set ${set.setIndex} ${set.completed ? "incomplete" : "complete"}`}
-                            className="h-5 w-5 accent-accent"
-                          />
+                          <DoneCheckbox setId={set.id!} completed={set.completed} setIndex={set.setIndex} />
                         </td>
                         <td className="px-2 py-1.5">
                           <button
