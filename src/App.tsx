@@ -12,6 +12,7 @@ import BodyLog from "./pages/BodyLog";
 import ExportPage from "./pages/ExportPage";
 import Volume from "./pages/Volume";
 import HamstringProtocol from "./pages/HamstringProtocol";
+import Settings from "./pages/Settings";
 import { useSessionStore } from "./store/sessionStore";
 import { useWakeLock } from "./lib/useWakeLock";
 
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="/export" element={<ExportPage />} />
         <Route path="/volume" element={<Volume />} />
         <Route path="/hamstring-protocol" element={<HamstringProtocol />} />
+        <Route path="/settings" element={<Settings />} />
       </Routes>
       <div className="fixed inset-x-0 bottom-0 z-40 flex flex-col">
         <WorkoutMiniBar />

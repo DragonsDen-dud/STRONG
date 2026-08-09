@@ -5,6 +5,7 @@ const items = [
   { to: "/history", label: "History", icon: "📋" },
   { to: "/body-log", label: "Body", icon: "⚖️" },
   { to: "/export", label: "Export", icon: "📤" },
+  { to: "/settings", label: "Guide", icon: "⚙️" },
 ];
 
 export default function BottomNav() {
